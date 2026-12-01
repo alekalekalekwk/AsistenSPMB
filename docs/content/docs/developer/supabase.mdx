@@ -1,0 +1,44 @@
+---
+title: Setup Supabase
+description: Database untuk akun sekolah, info sekolah, API key, percakapan, dan calon pendaftar.
+---
+
+Tanpa Supabase, Sigi tetap bisa menjawab chat, tetapi akun sekolah, API key, laporan, dan calon pendaftar tidak aktif.
+
+<Steps>
+<Step>
+### Buat proyek Supabase
+
+Catat **Project URL** dan key admin (`service_role` atau `sb_secret_...`) dari **Project Settings → API**.
+</Step>
+<Step>
+### Jalankan skema
+
+Buka **SQL Editor**, tempel seluruh isi `supabase/schema.sql`, lalu **Run**. Skema ini membuat semua tabel, view,
+fungsi, aturan keamanan (RLS), dan data sekolah contoh SMK Wikrama Bogor.
+
+Proyek lama yang dibuat sebelum skema terbaru bisa menjalankan file di `supabase/migrations/` secara berurutan.
+</Step>
+<Step>
+### Isi env
+
+Isi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` di `.env` (lokal) dan di Environment Variables Vercel.
+</Step>
+<Step>
+### Buat akun admin contoh (opsional)
+
+Script ini membuat akun owner SMK Wikrama yang bisa mengedit, berbeda dengan akun demo yang hanya bisa melihat.
+
+```bash
+node scripts/seed-wikrama.mjs
+```
+
+Script menanyakan email dan password di Terminal. Password tidak ditampilkan dan tidak disimpan di file.
+Tambahkan `--ganti-info` untuk menimpa info sekolah dengan data demo (bagian lama dihapus permanen).
+</Step>
+</Steps>
+
+## Akun demo
+
+Akun demo SMK Wikrama dibuat otomatis saat tombol **Masuk dengan akun demo** ditekan pertama kali. Akun ini hanya bisa
+melihat, karena password-nya ditulis terbuka di halaman login.

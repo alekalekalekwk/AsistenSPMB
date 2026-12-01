@@ -2,3 +2,7 @@
 .env*
 !.env.example
 data/store.json
+docs/node_modules
+docs/.next
+docs/.source
+node_modules

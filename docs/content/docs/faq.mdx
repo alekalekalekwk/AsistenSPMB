@@ -1,0 +1,32 @@
+---
+title: FAQ
+description: Masalah yang sering muncul.
+---
+
+<Accordions>
+<Accordion title="Widget tidak muncul di website sekolah">
+Buka Console di browser. `SIGI_ORIGIN_DENIED` berarti domain belum ada di Domain allowlist. `SIGI_INVALID_KEY` berarti
+key salah atau sudah diputar ulang, salin lagi kode dari menu **Pasang di website**.
+</Accordion>
+<Accordion title="Sigi menjawab 'belum tersedia' padahal infonya ada">
+Pastikan infonya ditulis di **Info sekolah** atau ada di PDF yang bisa dibaca (bukan hasil scan). Cek juga batas
+60.000 karakter: bagian akhir yang melewati batas dipotong.
+</Accordion>
+<Accordion title="Kuota chat habis">
+Error `SIGI_QUOTA_EXCEEDED`. Sekolah baru mendapat 50 chat untuk uji coba. Hubungi pengelola Sigi untuk menambah
+kuota atau mengaktifkan paket.
+</Accordion>
+<Accordion title="Mic atau telepon tidak bisa dipakai">
+Izinkan mikrofon di browser, pastikan **Fitur suara** aktif di dashboard, dan server punya `DEEPGRAM_API_KEY`. Di
+mode embed, `SIGI_VOICE_TOKEN_UNAVAILABLE` biasanya berarti key Deepgram belum berizin Member.
+</Accordion>
+<Accordion title="Di website demo Sigi diminta password">
+Itu password demo (`SIGI_PASSWORD`) di Vercel, bukan password akun sekolah. Minta ke pengelola Sigi.
+</Accordion>
+<Accordion title="Mengganti key di Vercel tidak berpengaruh">
+Setelah mengubah Environment Variables, lakukan **Redeploy**.
+</Accordion>
+<Accordion title="Secret Key hilang">
+Secret Key tidak bisa dilihat lagi. Tekan **Putar ulang Secret Key**, lalu perbarui key di server sekolah.
+</Accordion>
+</Accordions>

@@ -1,0 +1,59 @@
+---
+title: API demo
+description: Endpoint untuk widget tanpa data-key, playground, dan kios.
+---
+
+API ini dipakai halaman demo Sigi sendiri. Untuk sekolah, pakai [API v1](/docs/api/v1).
+
+- Di **Vercel**, semua endpoint di bawah butuh cookie `__Host-sigi` dari `POST /api/login`. Tanpa cookie:
+  `401 SIGI_LOGIN`.
+- Di **server lokal**, tidak perlu password.
+- Hanya menerima permintaan dari halaman Sigi sendiri (`403 SIGI_BAD_ORIGIN`). Tidak memakai kuota sekolah.
+
+## GET /api/status
+
+```json
+{ "login": false, "netra": true, "deepgram": true, "supabase": true }
+```
+
+`login: true` artinya password belum dimasukkan (hanya di Vercel); saat itu nilai lainnya selalu `false`.
+
+## POST /api/login
+
+Body `{ "password": "..." }`. Benar: `{ "ok": true }` dan cookie `__Host-sigi` 12 jam. Salah:
+`401 SIGI_WRONG_PASSWORD`. `SIGI_PASSWORD` kosong atau kurang dari 12 karakter: `503 SIGI_NO_PASSWORD`. Setiap
+percobaan sengaja ditunda 1 detik.
+
+## POST /api/chat
+
+| Field | Keterangan |
+| :-- | :-- |
+| `model` | Wajib, diteruskan ke Netra |
+| `messages` | Wajib, diteruskan ke Netra termasuk pesan `system` dari browser |
+| `max_tokens` | Opsional, bawaan 2048, maksimal 8192 |
+| `reasoning` | Opsional |
+| `meta` | Opsional, untuk laporan: `schoolId`, `conversationId`, `visitorSessionId`, `channel` (`chat`, `mic`, `call`) |
+
+Respons: JSON asli Netra (format OpenAI, `choices[0].message.content`).
+
+## POST /api/speak
+
+Body `{ text, model, expressivity }`. `model` wajib berpola `flux-<nama>-id`, `expressivity` -2 sampai 2. Respons
+audio `audio/mpeg` streaming.
+
+## GET /api/listen (WebSocket)
+
+Server menambahkan key Deepgram lalu menyambungkan WebSocket browser ke Deepgram `/v1/listen` dengan query yang sama.
+Key Deepgram biasa sudah cukup, tidak perlu izin Member. Penolakan berupa status HTTP tanpa body: `403` (origin),
+`401` (belum login), `503` (key kosong), `502` (Deepgram menolak atau tidak tersambung dalam 10 detik).
+
+## POST /api/events
+
+Mencatat event widget: `widget_opened`, `suggestion_clicked`, `mic_used`, `call_started`, `call_ended`,
+`conversation_reset`. Respons `{ "ok": true, "skipped": false }`; `skipped: true` kalau Supabase belum diatur.
+
+## POST /api/leads
+
+Seperti [`/api/v1/leads`](/docs/api/v1#post-apiv1leads), ditambah `schoolId` (UUID atau slug). `source` dicatat
+sebagai `widget` (atau `kiosk`). Butuh Supabase,
+kalau tidak `503 SIGI_NO_DATABASE`.

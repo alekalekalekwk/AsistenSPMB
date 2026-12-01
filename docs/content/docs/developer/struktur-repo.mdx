@@ -1,0 +1,33 @@
+---
+title: Struktur repositori
+description: Isi folder dan file utama.
+---
+
+```text
+AsistenSPMB/
+├── api/index.mjs          # Pintu masuk semua /api/* di Vercel
+├── lib/
+│   ├── sigi-api.mjs       # API bersama server lokal dan Vercel (chat, suara, mic, login demo)
+│   ├── sigi-v1.mjs        # API multi-sekolah /api/v1, akun, dan dashboard
+│   ├── store.mjs          # Akses data sekolah, key, dan calon pendaftar di Supabase
+│   ├── supabase.mjs       # Klien REST Supabase dan pencatatan percakapan
+│   ├── locations.mjs      # Data lokasi untuk peta sekolah
+│   └── vercel.mjs         # Pembungkus server untuk Vercel
+├── sekolah/wikrama.js     # Data contoh SMK Wikrama untuk mode statis
+├── supabase/              # schema.sql dan migrasi
+├── scripts/seed-wikrama.mjs
+├── widget.js              # Widget chat, mic, dan telepon
+├── index.html             # Website Sigi
+├── login.html             # Masuk dan daftar sekolah
+├── dashboard.html         # Dashboard sekolah
+├── demo-wikrama.html      # Contoh website sekolah dengan widget
+├── demo-embed.html        # Contoh website lain yang memakai data-key
+├── asisten-wikrama.html   # Halaman kios
+├── playground.html        # Uji konteks, PDF, model, dan suara
+├── server.mjs             # Server lokal
+├── docs/                  # Dokumentasi ini (Fumadocs)
+├── vercel.json
+└── .env.example
+```
+
+Website dan widget ditulis tanpa proses build. Hanya folder `docs/` yang memakai npm dan Next.js.

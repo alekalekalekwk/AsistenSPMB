@@ -1,0 +1,231 @@
+---
+title: Instalasi lewat API
+description: Memasang Sigi di website atau aplikasi sekolah memakai Publishable Key dan Secret Key.
+---
+
+Ada dua cara memasang Sigi untuk satu sekolah. Keduanya memakai API key dari dashboard dan REST API `/api/v1`.
+
+| | Widget (Publishable Key) | REST API (Secret Key) |
+| :-- | :-- | :-- |
+| Cocok untuk | Website sekolah yang belum punya chatbot | Sekolah yang punya tampilan chatbot atau aplikasi sendiri |
+| Dipanggil dari | Browser pengunjung | Server sekolah |
+| Key | `sg_pk_...`, boleh terlihat di HTML | `sg_sk_...`, wajib rahasia |
+| Kerja yang perlu | Tempel satu baris `<script>` | Panggil endpoint dari backend |
+
+Alamat server di contoh memakai `https://sigi-spmb.vercel.app`. Ganti dengan alamat server Sigi kamu.
+
+## Persiapan
+
+<Steps>
+<Step>
+### Buat akun sekolah
+
+Daftar di halaman **Masuk → Daftar sekolah**, lalu isi info sekolah di dashboard. Lihat
+[Daftar dan masuk](/docs/sekolah/daftar-dan-masuk).
+</Step>
+<Step>
+### Buka menu Pasang di website
+
+Di sini ada Publishable Key, tombol membuat Secret Key, dan Domain allowlist.
+</Step>
+</Steps>
+
+## Cara 1: widget dengan Publishable Key
+
+<Steps>
+<Step>
+### Daftarkan domain
+
+Tambahkan domain website sekolah di **Domain allowlist**, misalnya `https://namasekolah.sch.id`. Path diabaikan, jadi
+`https://namasekolah.sch.id/ppdb` dicatat sebagai `https://namasekolah.sch.id`. Maksimal 20 domain.
+</Step>
+<Step>
+### Tempel script
+
+Tempel sebelum `</body>`:
+
+```html
+<script src="https://sigi-spmb.vercel.app/widget.js" data-key="sg_pk_contoh123" defer></script>
+```
+
+Widget membaca nama, warna, sapaan, contoh pertanyaan, dan pengaturan suara dari dashboard lewat
+[`GET /api/v1/widget/config`](/docs/api/v1#get-apiv1widgetconfig). Mengubah dashboard tidak perlu memasang ulang
+script.
+</Step>
+<Step>
+### Uji
+
+Buka website sekolah. Kalau widget tidak muncul, buka Console di browser dan cek kode error
+([daftar kode error](/docs/api/kode-error)). Yang paling sering: `SIGI_ORIGIN_DENIED` (domain belum didaftarkan) dan
+`SIGI_INVALID_KEY` (key salah atau sudah diputar ulang).
+</Step>
+</Steps>
+
+### Pilihan lain
+
+<Tabs items={['data-api', 'window.SigiConfig', 'Mode kios']}>
+<Tab value="data-api">
+Kalau `widget.js` di-host di tempat lain, tunjuk server Sigi dengan `data-api`:
+
+```html
+<script src="/assets/widget.js" data-key="sg_pk_contoh123" data-api="https://sigi-spmb.vercel.app" defer></script>
+```
+</Tab>
+<Tab value="window.SigiConfig">
+Isi konfigurasi lewat JavaScript sebelum script dimuat:
+
+```html
+<script>window.SigiConfig = { key: 'sg_pk_contoh123', api: 'https://sigi-spmb.vercel.app' };</script>
+<script src="https://sigi-spmb.vercel.app/widget.js" defer></script>
+```
+</Tab>
+<Tab value="Mode kios">
+`data-mode="kiosk"` menyembunyikan tombol pojok. Halaman mengendalikan widget lewat
+[JavaScript API](/docs/api/widget#javascript-api):
+
+```html
+<script src="https://sigi-spmb.vercel.app/widget.js" data-key="sg_pk_contoh123" data-mode="kiosk" defer></script>
+<button onclick="SigiWidget.call({ open: false })">Mulai ngobrol</button>
+```
+</Tab>
+</Tabs>
+
+## Cara 2: REST API dengan Secret Key
+
+<Steps>
+<Step>
+### Buat Secret Key
+
+Di **Pasang di website**, tekan **Buat Secret Key** lalu salin key-nya. Key hanya ditampilkan sekali. Satu sekolah
+hanya boleh punya satu Secret Key aktif.
+
+Simpan di environment server sekolah, misalnya `SIGI_SECRET_KEY`.
+</Step>
+<Step>
+### Kirim pertanyaan
+
+Key dikirim di header `X-Sigi-Key` atau `Authorization: Bearer`. Key tidak diterima di query string atau body.
+
+<Tabs items={['curl', 'Node.js', 'PHP', 'Python']}>
+<Tab value="curl">
+```bash
+curl -X POST "https://sigi-spmb.vercel.app/api/v1/chat" \
+  -H "Authorization: Bearer $SIGI_SECRET_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"messages":[{"role":"user","content":"Bagaimana cara daftar SPMB?"}]}'
+```
+</Tab>
+<Tab value="Node.js">
+```js
+const response = await fetch('https://sigi-spmb.vercel.app/api/v1/chat', {
+  method: 'POST',
+  headers: {
+    'X-Sigi-Key': process.env.SIGI_SECRET_KEY,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    messages: [{ role: 'user', content: 'Bagaimana cara daftar SPMB?' }],
+    conversationId: crypto.randomUUID(), // simpan dan pakai ulang untuk satu percakapan
+  }),
+});
+const data = await response.json();
+if (!response.ok) throw new Error(`${data.error.code}: ${data.error.message}`);
+console.log(data.reply);
+```
+</Tab>
+<Tab value="PHP">
+```php
+$ch = curl_init('https://sigi-spmb.vercel.app/api/v1/chat');
+curl_setopt_array($ch, [
+  CURLOPT_POST => true,
+  CURLOPT_RETURNTRANSFER => true,
+  CURLOPT_HTTPHEADER => [
+    'X-Sigi-Key: ' . getenv('SIGI_SECRET_KEY'),
+    'Content-Type: application/json',
+  ],
+  CURLOPT_POSTFIELDS => json_encode([
+    'messages' => [['role' => 'user', 'content' => 'Bagaimana cara daftar SPMB?']],
+  ]),
+]);
+$data = json_decode(curl_exec($ch), true);
+echo $data['reply'] ?? $data['error']['message'];
+```
+</Tab>
+<Tab value="Python">
+```python
+import os, requests
+
+response = requests.post(
+    "https://sigi-spmb.vercel.app/api/v1/chat",
+    headers={"X-Sigi-Key": os.environ["SIGI_SECRET_KEY"]},
+    json={"messages": [{"role": "user", "content": "Bagaimana cara daftar SPMB?"}]},
+    timeout=130,
+)
+data = response.json()
+print(data.get("reply") or data["error"])
+```
+</Tab>
+</Tabs>
+
+Respons:
+
+```json
+{
+  "reply": "Pendaftaran bisa lewat **portal SPMB** sekolah ...",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "usage": { "totalTokens": 1350, "chatUsed": 8, "chatQuota": 50 }
+}
+```
+
+`reply` berisi Markdown sederhana (tebal, daftar, tautan).
+</Step>
+<Step>
+### Kirim riwayat untuk percakapan lanjutan
+
+Server Sigi tidak menyimpan riwayat untuk menjawab. Kirim pesan sebelumnya di `messages` (maksimal 20 pesan terakhir
+dipakai, tiap pesan dipotong 2.000 karakter, pesan terakhir harus dari `user`). Pesan `system` dari klien dibuang,
+karena aturan dan info sekolah dirakit di server.
+
+Kirim `conversationId` (UUID) yang sama selama satu percakapan supaya laporan di dashboard rapi.
+</Step>
+<Step>
+### Simpan calon pendaftar (opsional)
+
+```bash
+curl -X POST "https://sigi-spmb.vercel.app/api/v1/leads" \
+  -H "X-Sigi-Key: $SIGI_SECRET_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Budi Contoh","whatsapp":"081200000000","interest":"PPLG","consent":true}'
+```
+
+Hasilnya muncul di menu **Calon pendaftar**. Lihat [`POST /api/v1/leads`](/docs/api/v1#post-apiv1leads).
+</Step>
+</Steps>
+
+## Suara
+
+Kalau **Fitur suara** aktif di dashboard:
+
+- [`POST /api/v1/speak`](/docs/api/v1#post-apiv1speak) mengubah teks jadi audio MP3.
+- [`POST /api/v1/voice-token`](/docs/api/v1#post-apiv1voice-token) memberi token Deepgram 60 detik untuk mendengarkan
+  suara langsung dari browser.
+
+Widget sudah memakai keduanya. Membuat tampilan suara sendiri butuh kerja lebih banyak, jadi mulai dari widget dulu.
+
+## Batas pemakaian
+
+| Batas | Nilai |
+| :-- | :-- |
+| Kuota chat | Sesuai paket sekolah. Sekolah baru: 50 chat. Habis berarti `429 SIGI_QUOTA_EXCEEDED`. |
+| Laju chat | 20 per menit per sekolah dan IP (bisa diubah server). Lebih dari itu `429 SIGI_RATE_LIMITED` dengan `Retry-After`. |
+| Form calon pendaftar | 5 kiriman per 10 menit per sekolah dan IP. |
+| Ukuran body | 2 MiB. |
+| Waktu tunggu | Jawaban bisa butuh beberapa detik. Pasang timeout klien minimal 130 detik. |
+
+Kuota terpakai saat pertanyaan diterima, sebelum AI menjawab.
+
+<Callout type="error" title="Jangan taruh Secret Key di browser">
+Secret Key yang dikirim dari halaman web (ada header `Origin` dari domain lain) ditolak dengan
+`403 SIGI_SECRET_IN_BROWSER`. Panggil dari server sekolah saja. Kalau Secret Key bocor, tekan **Putar ulang Secret
+Key** di dashboard.
+</Callout>

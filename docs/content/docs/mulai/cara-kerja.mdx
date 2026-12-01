@@ -1,0 +1,44 @@
+---
+title: Cara kerja Sigi
+description: Dari info sekolah sampai jawaban di website.
+---
+
+<Steps>
+<Step>
+### Sekolah menulis info
+
+Admin sekolah mengisi info SPMB di dashboard: profil sekolah, alur dan berkas pendaftaran, jurusan, ekstrakurikuler,
+biaya kalau mau, dan kontak CS. Brosur PDF juga bisa diunggah.
+</Step>
+<Step>
+### Sigi memakai info itu sebagai satu-satunya sumber
+
+Setiap pertanyaan dikirim ke model AI bersama info sekolah (paling banyak 60.000 karakter). Model diperintahkan hanya
+menjawab dari info tersebut dan tidak boleh mengarang biaya, kuota, jadwal, beasiswa, atau kebijakan.
+</Step>
+<Step>
+### Calon murid bertanya di website sekolah
+
+Widget dipasang dengan satu baris `<script>`. Calon murid bisa mengetik, bicara lewat mic, atau menelepon Sigi.
+</Step>
+<Step>
+### Sekolah melihat hasilnya
+
+Dashboard menampilkan riwayat percakapan, pertanyaan yang paling sering muncul, pertanyaan yang belum terjawab, jam
+ramai, dan calon murid yang minta dihubungi lewat WhatsApp.
+</Step>
+</Steps>
+
+## Layanan yang dipakai
+
+| Layanan | Untuk |
+| :-- | :-- |
+| Netra | Model AI yang menyusun jawaban (bawaan `deepseek/deepseek-v4.1-flash`) |
+| Deepgram | Mengubah suara jadi teks (mic dan telepon) dan teks jadi suara (telepon) |
+| Supabase | Akun sekolah, info sekolah, API key, percakapan, dan calon pendaftar |
+| Vercel | Tempat Sigi berjalan online |
+
+<Callout title="Kalau info belum ada">
+Sigi tidak menebak. Contohnya, kalau biaya belum ditulis, Sigi menjawab bahwa infonya belum tersedia lalu memberi
+kontak CS SPMB dari info sekolah.
+</Callout>

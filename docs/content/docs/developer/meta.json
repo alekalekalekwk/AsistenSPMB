@@ -1,0 +1,11 @@
+{
+  "title": "Panduan developer",
+  "pages": [
+    "instalasi-api",
+    "jalankan-lokal",
+    "deploy-vercel",
+    "supabase",
+    "mode-statis",
+    "struktur-repo"
+  ]
+}

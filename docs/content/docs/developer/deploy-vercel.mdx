@@ -1,0 +1,51 @@
+---
+title: Deploy ke Vercel
+description: Menjalankan Sigi online dengan key di Environment Variables.
+---
+
+Sigi bisa di-deploy ke Vercel tanpa langkah build (`"framework": null` di `vercel.json`). Semua permintaan `/api/*`
+ditangani oleh satu fungsi di `api/index.mjs`.
+
+<Steps>
+<Step>
+### Import repositori
+
+Di [vercel.com/new](https://vercel.com/new), masuk dengan GitHub lalu import repositori Sigi. Biarkan Application Preset
+**Other**, Root Directory `./`, dan perintah build kosong.
+</Step>
+<Step>
+### Isi Environment Variables
+
+| Variabel | Wajib | Keterangan |
+| :-- | :-- | :-- |
+| `NETRA_API_KEY` | Ya | Key Netra untuk jawaban AI. |
+| `SIGI_PASSWORD` | Ya | Password demo Sigi (widget tanpa `data-key`, playground, kios), minimal 12 karakter. Kalau kosong, API demo menolak semua permintaan. API v1, akun, dan dashboard tidak memakai password ini, kecuali menu Uji chatbot. |
+| `DEEPGRAM_API_KEY` | Untuk suara | Mic, suara jawaban, dan telepon. |
+| `SUPABASE_URL` | Untuk akun sekolah | Project URL Supabase, `https://xxxx.supabase.co`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Untuk akun sekolah | Key admin Supabase (JWT `service_role` atau `sb_secret_...`). Hanya untuk server. |
+| `SIGI_SESSION_SECRET` | Disarankan | Teks acak minimal 12 karakter untuk menandatangani cookie akun sekolah. Kalau kosong, memakai `SIGI_PASSWORD`. |
+| `SIGI_RATE_LIMIT` | Opsional | Batas chat `/api/v1/chat` per menit per sekolah dan IP, bawaan 20. |
+| `SIGI_DEFAULT_MODEL` | Opsional | Model Netra untuk `/api/v1/chat`, bawaan `deepseek/deepseek-v4.1-flash`. |
+| `CHAT_TIMEOUT_MS` | Opsional | Batas tunggu jawaban Netra, bawaan 120000. |
+| `DEEPGRAM_TIMEOUT_MS` | Opsional | Batas tunggu suara Deepgram, bawaan 60000. |
+</Step>
+<Step>
+### Deploy
+
+Setelah deploy, buka alamat `.vercel.app`. Setiap mengubah Environment Variables, lakukan **Redeploy** supaya nilai
+baru dipakai.
+</Step>
+</Steps>
+
+## Batasan
+
+- Widget hanya mendeteksi server Sigi di `localhost`, `127.0.0.1`, dan `*.vercel.app`. Kalau memakai domain sendiri,
+  pasang widget dengan `data-key` dan `data-api` (mode embed).
+
+- Fungsi API dibatasi 300 detik per permintaan. Di mode demo, mic dan telepon lewat `/api/listen` ikut batas ini.
+- Nilai variabel yang ditandai rahasia tidak bisa dilihat lagi di Vercel. Simpan aslinya di tempat aman.
+
+<Callout type="warn">
+`SUPABASE_SERVICE_ROLE_KEY` adalah kunci admin seluruh database. Jangan pernah menaruhnya di kode, di browser, atau di
+chat.
+</Callout>
