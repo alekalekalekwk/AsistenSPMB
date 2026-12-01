@@ -81,7 +81,8 @@ function supabase(url, key) {
       signal: AbortSignal.timeout(20_000),
       headers: {
         apikey: key,
-        Authorization: `Bearer ${key}`,
+        // Key baru sb_secret_... cukup di header apikey; Bearer hanya untuk key lama berbentuk JWT.
+        ...(key.split('.').length === 3 ? { Authorization: `Bearer ${key}` } : {}),
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(prefer ? { Prefer: prefer } : {}),
       },
