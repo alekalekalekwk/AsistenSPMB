@@ -440,6 +440,8 @@
     chevronRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
     chevronDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
     alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+    messageLoading: '<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="4" cy="12" r="2" fill="currentColor"><animate id="spinner_qFRN" begin="0;spinner_OcgL.end+0.25s" attributeName="cy" calcMode="spline" dur="0.6s" values="12;6;12" keySplines=".33,.66,.66,1;.33,0,.66,.33"/></circle><circle cx="12" cy="12" r="2" fill="currentColor"><animate begin="spinner_qFRN.begin+0.1s" attributeName="cy" calcMode="spline" dur="0.6s" values="12;6;12" keySplines=".33,.66,.66,1;.33,0,.66,.33"/></circle><circle cx="20" cy="12" r="2" fill="currentColor"><animate id="spinner_OcgL" begin="spinner_qFRN.begin+0.2s" attributeName="cy" calcMode="spline" dur="0.6s" values="12;6;12" keySplines=".33,.66,.66,1;.33,0,.66,.33"/></circle></svg>',
+    messageLoadingStatic: '<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="4" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="20" cy="12" r="2" fill="currentColor"/></svg>',
   };
 
   const STYLE = `
@@ -475,19 +477,26 @@
     }
     .launcher-label:hover { transform: translateY(-1px); box-shadow: 0 14px 30px -8px rgb(15 23 42 / 0.2), 0 2px 8px rgb(15 23 42 / 0.08); }
     .launcher-btn {
+      position: relative;
       width: 56px; height: 56px; border: 0; border-radius: 999px;
       background: var(--primary); color: var(--accent);
       display: grid; place-items: center;
       box-shadow: 0 14px 32px -6px rgb(15 23 42 / 0.32), 0 4px 10px -2px rgb(15 23 42 / 0.14);
-      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      transition: transform 0.22s cubic-bezier(0.22, 1.15, 0.36, 1), box-shadow 0.22s ease;
     }
-    .launcher-btn:hover { transform: translateY(-1px) scale(1.03); box-shadow: 0 18px 36px -6px rgb(15 23 42 / 0.36); }
-    .launcher-btn:active { transform: scale(0.97); }
-    .launcher-btn svg { width: 24px; height: 24px; }
-    .launcher-btn .icon-close { display: none; }
+    .launcher-btn:hover { transform: translateY(-2px) scale(1.05); box-shadow: 0 18px 36px -6px rgb(15 23 42 / 0.36); }
+    .launcher-btn:active { transform: scale(0.94); }
+    .launcher-btn svg { width: 24px; height: 24px; display: block; }
+    .launcher-btn .icon-chat,
+    .launcher-btn .icon-close {
+      position: absolute; display: grid; place-items: center;
+      transition: transform 0.28s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.2s ease;
+    }
+    .launcher-btn .icon-chat { opacity: 1; transform: scale(1) rotate(0deg); }
+    .launcher-btn .icon-close { opacity: 0; transform: scale(0.55) rotate(-90deg); pointer-events: none; }
     .root[data-open="true"] .launcher-label, .launcher-label[hidden] { display: none; }
-    .root[data-open="true"] .launcher-btn .icon-chat { display: none; }
-    .root[data-open="true"] .launcher-btn .icon-close { display: block; }
+    .root[data-open="true"] .launcher-btn .icon-chat { opacity: 0; transform: scale(0.55) rotate(90deg); pointer-events: none; }
+    .root[data-open="true"] .launcher-btn .icon-close { opacity: 1; transform: scale(1) rotate(0deg); }
 
     .panel {
       position: fixed; right: 20px; bottom: 88px; z-index: 2147483000;
@@ -495,13 +504,41 @@
       display: flex; flex-direction: column; overflow: hidden;
       background: var(--surface); border: 1px solid rgb(15 23 42 / 0.09); border-radius: 22px;
       box-shadow: 0 24px 64px -16px rgb(15 23 42 / 0.24), 0 6px 18px -6px rgb(15 23 42 / 0.1);
-      transform-origin: bottom right;
-      animation: sigi-panel-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      transform-origin: calc(100% - 28px) calc(100% + 28px);
+      will-change: transform, opacity;
+      animation: sigi-panel-in 0.38s cubic-bezier(0.22, 1.15, 0.36, 1) both;
+    }
+    .panel[data-closing="true"] {
+      pointer-events: none;
+      animation: sigi-panel-out 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
     }
     .panel[hidden] { display: none; }
     @keyframes sigi-panel-in {
-      from { opacity: 0; transform: translateY(8px) scale(0.985); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      0% { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.84); }
+      65% { opacity: 1; }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes sigi-panel-out {
+      0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      100% { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.88); }
+    }
+    @keyframes sigi-sheet-in {
+      0% { opacity: 0; transform: translate3d(0, 36px, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes sigi-sheet-out {
+      0% { opacity: 1; transform: translate3d(0, 0, 0); }
+      100% { opacity: 0; transform: translate3d(0, 28px, 0); }
+    }
+    @keyframes sigi-content-in {
+      0% { opacity: 0; transform: translate3d(0, 12px, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .panel:not([data-closing="true"]) .welcome-card {
+      animation: sigi-content-in 0.34s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .panel:not([data-closing="true"]) .prompts {
+      animation: sigi-content-in 0.36s 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     .header {
@@ -703,6 +740,8 @@
       100% { background-position: -200% 0; }
     }
     .skel-reply { display: flex; flex-direction: column; gap: 8px; width: 224px; max-width: 100%; padding: 4px 0; }
+    .msg-loading { display: inline-flex; align-items: center; justify-content: center; min-height: 24px; color: var(--ink); }
+    .msg-loading svg { display: block; width: 24px; height: 24px; }
     .skel-line { height: 11px; }
     .skel-stack { display: flex; flex-direction: column; gap: 10px; }
     .skel-prompt { height: 44px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; padding: 0 14px; }
@@ -863,7 +902,8 @@
     .lead-done svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; color: #15803d; }
 
     @media (max-width: 480px) {
-      .panel { inset: 0; width: auto; max-width: none; height: auto; border: 0; border-radius: 0; animation: none; }
+      .panel { inset: 0; width: auto; max-width: none; height: auto; border: 0; border-radius: 0; transform-origin: center bottom; animation: sigi-sheet-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      .panel[data-closing="true"] { animation: sigi-sheet-out 0.2s cubic-bezier(0.4, 0, 1, 1) forwards; }
       .root[data-open="true"] .launcher { display: none; }
       .launcher-label { display: none; }
       .header { padding: 10px 8px 10px 12px; gap: 8px; }
@@ -876,11 +916,11 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .panel, .typing span, .row-enter, .stream-tok, .skel, .skel-on-primary { animation: none; }
+      .panel, .panel[data-closing="true"], .welcome-card, .prompts, .typing span, .row-enter, .stream-tok, .skel, .skel-on-primary { animation: none; }
       .skel { background: #e2e8f0; }
       .skel-on-primary { background: color-mix(in srgb, var(--on-primary) 24%, transparent); }
       .messages { scroll-behavior: auto; }
-      .launcher-label, .launcher-btn, .prompt-btn, .prompt-btn svg, .scroll-bottom, .send { transition: none; }
+      .launcher-label, .launcher-btn, .launcher-btn .icon-chat, .launcher-btn .icon-close, .prompt-btn, .prompt-btn svg, .scroll-bottom, .send { transition: none; }
     }
   `;
 
@@ -1315,9 +1355,11 @@
     const col = make('div', 'msg-col');
     const bubble = make('div', 'bubble');
     bubble.setAttribute('aria-busy', 'true');
-    const lines = make('div', 'skel-reply');
-    lines.append(makeSkel('94%', '11px'), makeSkel('80%', '11px'), makeSkel('54%', '11px'));
-    bubble.append(make('span', 'sr-only', 'Asisten sedang menulis jawaban'), lines);
+    bubble.setAttribute('role', 'status');
+    const loader = make('span', 'msg-loading');
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+    loader.innerHTML = reduced ? ICONS.messageLoadingStatic : ICONS.messageLoading; // ikon statis, bukan teks dari AI
+    bubble.append(make('span', 'sr-only', 'Asisten sedang menulis jawaban'), loader);
     col.append(bubble);
     row.append(miniAvatar(), col);
     return row;
@@ -1679,14 +1721,19 @@
     ref.input.style.height = `${Math.min(ref.input.scrollHeight + 2, 120)}px`;
   }
 
+  let panelCloseTimer = null;
+
   function setOpen(isOpen) {
+    clearTimeout(panelCloseTimer);
+    const wasOpen = state.isOpen;
     state.isOpen = isOpen;
-    if (KIOSK) host.hidden = !isOpen;
     root.dataset.open = String(isOpen);
-    ref.panel.hidden = !isOpen;
     ref.launcher.setAttribute('aria-expanded', String(isOpen));
     ref.launcher.setAttribute('aria-label', isOpen ? 'Tutup Asisten SPMB' : 'Buka Asisten SPMB');
     if (isOpen) {
+      if (KIOSK) host.hidden = false;
+      delete ref.panel.dataset.closing;
+      ref.panel.hidden = false;
       if (!state.openedTracked) {
         state.openedTracked = true;
         sendEvent('widget_opened');
@@ -1702,6 +1749,21 @@
       if (state.voiceStatus !== 'idle') cancelRecording();
       // Widget ditutup saat menelepon: panggilan diakhiri biasa, bukan dianggap error.
       if (state.callStatus !== 'off') endCall();
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+      if (wasOpen && !ref.panel.hidden && !reduced) {
+        ref.panel.dataset.closing = 'true';
+        panelCloseTimer = setTimeout(() => {
+          if (!state.isOpen) {
+            ref.panel.hidden = true;
+            delete ref.panel.dataset.closing;
+            if (KIOSK) host.hidden = true;
+          }
+        }, 220);
+      } else {
+        ref.panel.hidden = true;
+        delete ref.panel.dataset.closing;
+        if (KIOSK) host.hidden = true;
+      }
       ref.launcher.focus();
     }
   }

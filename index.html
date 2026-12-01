@@ -56,25 +56,90 @@
         background-size: 200% 100%;
         animation: sigi-shimmer 1.4s ease-in-out infinite;
       }
-      .map-pin {
-        @apply absolute -translate-x-1/2 -translate-y-1/2 grid size-10 place-items-center rounded-full bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
+      .map-svg-camera {
+        transform-origin: 0 0;
+        transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      .map-pin-dot {
-        @apply flex items-center justify-center rounded-full ring-[3px] ring-white shadow-sm transition-transform duration-150;
+      .map-prov-pin {
+        @apply absolute -translate-x-1/2 -translate-y-1/2 grid size-7 place-items-center rounded-full bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
       }
-      .map-pin:hover .map-pin-dot,
-      .map-pin:focus-visible .map-pin-dot,
-      .map-pin[aria-pressed="true"] .map-pin-dot {
+      .map-prov-halo {
+        @apply relative grid size-6 shrink-0 place-items-center rounded-full bg-brand/18 transition-transform duration-200;
+      }
+      .map-prov-dot {
+        @apply size-2.5 rounded-full bg-brand ring-2 ring-white shadow-xs transition-transform duration-200;
+      }
+      .map-prov-count {
+        @apply pointer-events-auto absolute whitespace-nowrap rounded-full border border-brand/25 bg-white/95 px-1.5 py-0.5 text-[10px] font-bold leading-none text-brand-dark shadow-xs backdrop-blur transition-colors duration-150;
+      }
+      .map-prov-pin:hover,
+      .map-prov-pin:focus-visible,
+      .map-prov-pin[data-highlighted="true"] {
+        z-index: 15;
+      }
+      .map-prov-pin:hover .map-prov-halo,
+      .map-prov-pin:focus-visible .map-prov-halo,
+      .map-prov-pin[data-highlighted="true"] .map-prov-halo {
         transform: scale(1.22);
+      }
+      .map-prov-pin:hover .map-prov-count,
+      .map-prov-pin:focus-visible .map-prov-count,
+      .map-prov-pin[data-highlighted="true"] .map-prov-count {
+        @apply border-brand bg-brand text-white;
+      }
+
+      .map-city-pin {
+        @apply absolute -translate-x-1/2 -translate-y-1/2 grid size-8 place-items-center rounded-full bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
+      }
+      .map-city-pin:hover,
+      .map-city-pin:focus-visible,
+      .map-city-pin[data-highlighted="true"],
+      .map-city-pin[aria-pressed="true"] {
+        z-index: 15;
+      }
+      .map-city-halo {
+        @apply grid size-6 shrink-0 place-items-center rounded-full transition-transform duration-200;
+      }
+      .map-city-dot {
+        @apply size-3 rounded-full bg-brand ring-[2.5px] ring-white shadow-xs transition-transform duration-200;
+      }
+      .map-city-label {
+        @apply pointer-events-auto absolute whitespace-nowrap rounded-lg border border-line bg-white/95 px-2.5 py-1 text-left shadow-sm backdrop-blur transition-colors duration-150;
+      }
+      .map-city-pin:hover .map-city-halo,
+      .map-city-pin:focus-visible .map-city-halo,
+      .map-city-pin[data-highlighted="true"] .map-city-halo,
+      .map-city-pin[aria-pressed="true"] .map-city-halo {
+        transform: scale(1.22);
+      }
+      .map-city-pin:hover .map-city-label,
+      .map-city-pin:focus-visible .map-city-label,
+      .map-city-pin[data-highlighted="true"] .map-city-label,
+      .map-city-pin[aria-pressed="true"] .map-city-label {
+        @apply border-brand bg-brand text-white;
+      }
+      .map-city-pin:hover .map-city-sub,
+      .map-city-pin:focus-visible .map-city-sub,
+      .map-city-pin[data-highlighted="true"] .map-city-sub,
+      .map-city-pin[aria-pressed="true"] .map-city-sub {
+        @apply text-white/85;
+      }
+      .map-pin-enter {
+        animation: sigi-pin-pop 0.28s cubic-bezier(0.22, 1.15, 0.36, 1) both;
       }
     }
     @keyframes sigi-shimmer {
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
     }
+    @keyframes sigi-pin-pop {
+      from { opacity: 0; transform: translate(-50%, -50%) scale(0.72); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
     @media (prefers-reduced-motion: reduce) {
-      .skeleton { animation: none; background: #eaeae7; }
-      .map-pin-dot, #school-drawer, #school-drawer-backdrop { transition: none !important; }
+      .skeleton, .map-pin-enter { animation: none; }
+      .skeleton { background: #eaeae7; }
+      .map-svg-camera, .map-prov-halo, .map-prov-dot, .map-prov-count, .map-city-halo, .map-city-dot, .map-city-label, #school-drawer, #school-drawer-backdrop { transition: none !important; }
     }
     /* Pola batik kawung, digambar sendiri sebagai ubin SVG 56 piksel.
        kawung-bg: latar bagian bawah halaman, hanya terlihat di ruang kosong kiri-kanan. Polanya sudah habis memudar
@@ -120,8 +185,19 @@
         <a href="#faq" class="rounded-md px-3 py-2 hover:bg-soft">FAQ</a>
       </nav>
       <div class="flex items-center gap-2">
-        <a href="login.html" class="btn btn-line hidden sm:inline-flex">Masuk</a>
-        <a href="login.html#daftar" class="btn btn-primary">Daftarkan sekolah</a>
+        <div id="nav-auth-skeleton" hidden aria-busy="true" class="flex items-center gap-2">
+          <span class="skeleton h-10 w-36 rounded-full" aria-hidden="true"></span>
+          <span class="sr-only">Memeriksa sesi akun...</span>
+        </div>
+        <div id="nav-auth-guest" class="flex items-center gap-2">
+          <a href="login.html" class="btn btn-line hidden sm:inline-flex">Masuk</a>
+          <a href="login.html#daftar" class="btn btn-primary">Daftarkan sekolah</a>
+        </div>
+        <a id="nav-auth-user" href="dashboard.html#/info" hidden
+          class="inline-flex min-h-11 max-w-[14rem] items-center gap-2.5 rounded-full border border-line bg-white py-1 pl-1.5 pr-3.5 text-sm font-semibold text-ink shadow-2xs transition hover:border-brand/40 hover:bg-soft">
+          <span id="nav-user-avatar" class="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-white" aria-hidden="true">S</span>
+          <span id="nav-user-name" class="truncate">Profil</span>
+        </a>
         <!-- Menu HP. <details> sudah bisa dibuka-tutup tanpa skrip; skrip di akhir halaman menutupnya
              setelah tautan diklik, saat klik di luar menu, atau saat Esc ditekan. -->
         <details id="menu-hp" class="relative md:hidden">
@@ -134,7 +210,7 @@
             <a href="#cara-kerja" class="flex min-h-11 items-center rounded-md px-3 hover:bg-soft">Cara kerja</a>
             <a href="#harga" class="flex min-h-11 items-center rounded-md px-3 hover:bg-soft">Harga</a>
             <a href="#faq" class="flex min-h-11 items-center rounded-md px-3 hover:bg-soft">FAQ</a>
-            <a href="login.html" class="mt-1 flex min-h-11 items-center rounded-md border-t border-line px-3 font-semibold text-brand-dark hover:bg-soft">Masuk ke Dashboard</a>
+            <a id="mobile-auth-link" href="login.html" class="mt-1 flex min-h-11 items-center rounded-md border-t border-line px-3 font-semibold text-brand-dark hover:bg-soft">Masuk ke Dashboard</a>
             <a href="demo-wikrama.html" class="flex min-h-11 items-center rounded-md px-3 font-medium text-ink hover:bg-soft">Lihat demo SMK Wikrama</a>
           </nav>
         </details>
@@ -677,15 +753,30 @@
         </div>
 
         <figure class="mx-auto mt-8 max-w-4xl">
-          <div id="nusantara-map-stage" class="relative select-none">
-            <svg viewBox="0 0 960 380" role="img" aria-labelledby="peta-title" class="h-auto w-full">
-              <title id="peta-title">Peta Indonesia interaktif dari titik-titik, menampilkan sekolah yang terdaftar di Sigi</title>
-              <path d="M13.5 22.5h0M13.5 31.5h0M22.5 31.5h0M31.5 31.5h0M40.5 31.5h0M49.5 31.5h0M58.5 31.5h0M22.5 40.5h0M31.5 40.5h0M40.5 40.5h0M49.5 40.5h0M58.5 40.5h0M31.5 49.5h0M40.5 49.5h0M49.5 49.5h0M58.5 49.5h0M67.5 49.5h0M436.5 49.5h0M445.5 49.5h0M454.5 49.5h0M40.5 58.5h0M49.5 58.5h0M58.5 58.5h0M67.5 58.5h0M76.5 58.5h0M274.5 58.5h0M436.5 58.5h0M445.5 58.5h0M454.5 58.5h0M463.5 58.5h0M49.5 67.5h0M58.5 67.5h0M67.5 67.5h0M76.5 67.5h0M85.5 67.5h0M94.5 67.5h0M436.5 67.5h0M445.5 67.5h0M454.5 67.5h0M463.5 67.5h0M634.5 67.5h0M58.5 76.5h0M67.5 76.5h0M76.5 76.5h0M85.5 76.5h0M94.5 76.5h0M103.5 76.5h0M427.5 76.5h0M436.5 76.5h0M445.5 76.5h0M454.5 76.5h0M463.5 76.5h0M31.5 85.5h0M67.5 85.5h0M76.5 85.5h0M85.5 85.5h0M94.5 85.5h0M103.5 85.5h0M112.5 85.5h0M427.5 85.5h0M436.5 85.5h0M445.5 85.5h0M454.5 85.5h0M463.5 85.5h0M472.5 85.5h0M76.5 94.5h0M85.5 94.5h0M94.5 94.5h0M103.5 94.5h0M112.5 94.5h0M121.5 94.5h0M130.5 94.5h0M418.5 94.5h0M427.5 94.5h0M436.5 94.5h0M445.5 94.5h0M454.5 94.5h0M463.5 94.5h0M472.5 94.5h0M85.5 103.5h0M94.5 103.5h0M103.5 103.5h0M112.5 103.5h0M121.5 103.5h0M130.5 103.5h0M139.5 103.5h0M301.5 103.5h0M409.5 103.5h0M418.5 103.5h0M427.5 103.5h0M436.5 103.5h0M445.5 103.5h0M454.5 103.5h0M463.5 103.5h0M472.5 103.5h0M679.5 103.5h0M58.5 112.5h0M85.5 112.5h0M94.5 112.5h0M103.5 112.5h0M112.5 112.5h0M121.5 112.5h0M130.5 112.5h0M139.5 112.5h0M148.5 112.5h0M157.5 112.5h0M301.5 112.5h0M310.5 112.5h0M364.5 112.5h0M373.5 112.5h0M382.5 112.5h0M391.5 112.5h0M400.5 112.5h0M409.5 112.5h0M418.5 112.5h0M427.5 112.5h0M436.5 112.5h0M445.5 112.5h0M454.5 112.5h0M463.5 112.5h0M472.5 112.5h0M481.5 112.5h0M490.5 112.5h0M544.5 112.5h0M616.5 112.5h0M679.5 112.5h0M688.5 112.5h0M697.5 112.5h0M94.5 121.5h0M103.5 121.5h0M112.5 121.5h0M121.5 121.5h0M130.5 121.5h0M139.5 121.5h0M148.5 121.5h0M157.5 121.5h0M166.5 121.5h0M292.5 121.5h0M301.5 121.5h0M310.5 121.5h0M319.5 121.5h0M328.5 121.5h0M337.5 121.5h0M346.5 121.5h0M355.5 121.5h0M364.5 121.5h0M373.5 121.5h0M382.5 121.5h0M391.5 121.5h0M400.5 121.5h0M409.5 121.5h0M418.5 121.5h0M427.5 121.5h0M436.5 121.5h0M445.5 121.5h0M454.5 121.5h0M463.5 121.5h0M472.5 121.5h0M526.5 121.5h0M535.5 121.5h0M544.5 121.5h0M553.5 121.5h0M562.5 121.5h0M571.5 121.5h0M580.5 121.5h0M589.5 121.5h0M598.5 121.5h0M607.5 121.5h0M679.5 121.5h0M688.5 121.5h0M94.5 130.5h0M103.5 130.5h0M112.5 130.5h0M121.5 130.5h0M130.5 130.5h0M139.5 130.5h0M148.5 130.5h0M157.5 130.5h0M166.5 130.5h0M175.5 130.5h0M292.5 130.5h0M301.5 130.5h0M310.5 130.5h0M319.5 130.5h0M328.5 130.5h0M337.5 130.5h0M346.5 130.5h0M355.5 130.5h0M364.5 130.5h0M373.5 130.5h0M382.5 130.5h0M391.5 130.5h0M400.5 130.5h0M409.5 130.5h0M418.5 130.5h0M427.5 130.5h0M436.5 130.5h0M445.5 130.5h0M454.5 130.5h0M463.5 130.5h0M517.5 130.5h0M589.5 130.5h0M598.5 130.5h0M679.5 130.5h0M697.5 130.5h0M103.5 139.5h0M112.5 139.5h0M121.5 139.5h0M130.5 139.5h0M139.5 139.5h0M148.5 139.5h0M157.5 139.5h0M166.5 139.5h0M175.5 139.5h0M202.5 139.5h0M301.5 139.5h0M310.5 139.5h0M319.5 139.5h0M328.5 139.5h0M337.5 139.5h0M346.5 139.5h0M355.5 139.5h0M364.5 139.5h0M373.5 139.5h0M382.5 139.5h0M391.5 139.5h0M400.5 139.5h0M409.5 139.5h0M418.5 139.5h0M427.5 139.5h0M436.5 139.5h0M445.5 139.5h0M454.5 139.5h0M463.5 139.5h0M517.5 139.5h0M679.5 139.5h0M742.5 139.5h0M76.5 148.5h0M112.5 148.5h0M121.5 148.5h0M130.5 148.5h0M139.5 148.5h0M148.5 148.5h0M157.5 148.5h0M166.5 148.5h0M175.5 148.5h0M301.5 148.5h0M310.5 148.5h0M319.5 148.5h0M328.5 148.5h0M337.5 148.5h0M346.5 148.5h0M355.5 148.5h0M364.5 148.5h0M373.5 148.5h0M382.5 148.5h0M391.5 148.5h0M400.5 148.5h0M409.5 148.5h0M418.5 148.5h0M427.5 148.5h0M436.5 148.5h0M445.5 148.5h0M454.5 148.5h0M463.5 148.5h0M517.5 148.5h0M553.5 148.5h0M670.5 148.5h0M769.5 148.5h0M778.5 148.5h0M787.5 148.5h0M85.5 157.5h0M121.5 157.5h0M130.5 157.5h0M139.5 157.5h0M148.5 157.5h0M157.5 157.5h0M166.5 157.5h0M175.5 157.5h0M184.5 157.5h0M310.5 157.5h0M319.5 157.5h0M328.5 157.5h0M337.5 157.5h0M346.5 157.5h0M355.5 157.5h0M364.5 157.5h0M373.5 157.5h0M382.5 157.5h0M391.5 157.5h0M400.5 157.5h0M409.5 157.5h0M418.5 157.5h0M427.5 157.5h0M436.5 157.5h0M445.5 157.5h0M454.5 157.5h0M517.5 157.5h0M526.5 157.5h0M553.5 157.5h0M562.5 157.5h0M571.5 157.5h0M742.5 157.5h0M751.5 157.5h0M760.5 157.5h0M769.5 157.5h0M778.5 157.5h0M787.5 157.5h0M796.5 157.5h0M805.5 157.5h0M85.5 166.5h0M121.5 166.5h0M130.5 166.5h0M139.5 166.5h0M148.5 166.5h0M157.5 166.5h0M166.5 166.5h0M175.5 166.5h0M184.5 166.5h0M193.5 166.5h0M319.5 166.5h0M328.5 166.5h0M337.5 166.5h0M346.5 166.5h0M355.5 166.5h0M364.5 166.5h0M373.5 166.5h0M382.5 166.5h0M391.5 166.5h0M400.5 166.5h0M409.5 166.5h0M418.5 166.5h0M427.5 166.5h0M436.5 166.5h0M445.5 166.5h0M508.5 166.5h0M517.5 166.5h0M526.5 166.5h0M535.5 166.5h0M544.5 166.5h0M553.5 166.5h0M562.5 166.5h0M580.5 166.5h0M589.5 166.5h0M751.5 166.5h0M760.5 166.5h0M769.5 166.5h0M778.5 166.5h0M787.5 166.5h0M796.5 166.5h0M805.5 166.5h0M130.5 175.5h0M139.5 175.5h0M148.5 175.5h0M157.5 175.5h0M166.5 175.5h0M175.5 175.5h0M184.5 175.5h0M193.5 175.5h0M220.5 175.5h0M229.5 175.5h0M319.5 175.5h0M328.5 175.5h0M337.5 175.5h0M346.5 175.5h0M355.5 175.5h0M364.5 175.5h0M373.5 175.5h0M382.5 175.5h0M391.5 175.5h0M400.5 175.5h0M409.5 175.5h0M418.5 175.5h0M427.5 175.5h0M436.5 175.5h0M445.5 175.5h0M508.5 175.5h0M517.5 175.5h0M526.5 175.5h0M535.5 175.5h0M544.5 175.5h0M553.5 175.5h0M616.5 175.5h0M625.5 175.5h0M634.5 175.5h0M643.5 175.5h0M724.5 175.5h0M769.5 175.5h0M778.5 175.5h0M787.5 175.5h0M796.5 175.5h0M805.5 175.5h0M850.5 175.5h0M859.5 175.5h0M877.5 175.5h0M886.5 175.5h0M895.5 175.5h0M103.5 184.5h0M130.5 184.5h0M139.5 184.5h0M148.5 184.5h0M157.5 184.5h0M166.5 184.5h0M175.5 184.5h0M184.5 184.5h0M193.5 184.5h0M202.5 184.5h0M229.5 184.5h0M319.5 184.5h0M328.5 184.5h0M337.5 184.5h0M346.5 184.5h0M355.5 184.5h0M364.5 184.5h0M373.5 184.5h0M382.5 184.5h0M391.5 184.5h0M400.5 184.5h0M409.5 184.5h0M418.5 184.5h0M427.5 184.5h0M436.5 184.5h0M445.5 184.5h0M508.5 184.5h0M517.5 184.5h0M526.5 184.5h0M535.5 184.5h0M544.5 184.5h0M553.5 184.5h0M805.5 184.5h0M859.5 184.5h0M868.5 184.5h0M877.5 184.5h0M886.5 184.5h0M895.5 184.5h0M904.5 184.5h0M913.5 184.5h0M112.5 193.5h0M139.5 193.5h0M148.5 193.5h0M157.5 193.5h0M166.5 193.5h0M175.5 193.5h0M184.5 193.5h0M193.5 193.5h0M202.5 193.5h0M211.5 193.5h0M220.5 193.5h0M238.5 193.5h0M265.5 193.5h0M274.5 193.5h0M319.5 193.5h0M328.5 193.5h0M337.5 193.5h0M346.5 193.5h0M355.5 193.5h0M364.5 193.5h0M373.5 193.5h0M382.5 193.5h0M391.5 193.5h0M400.5 193.5h0M409.5 193.5h0M418.5 193.5h0M427.5 193.5h0M436.5 193.5h0M499.5 193.5h0M508.5 193.5h0M517.5 193.5h0M526.5 193.5h0M544.5 193.5h0M553.5 193.5h0M787.5 193.5h0M796.5 193.5h0M805.5 193.5h0M814.5 193.5h0M850.5 193.5h0M859.5 193.5h0M868.5 193.5h0M877.5 193.5h0M886.5 193.5h0M895.5 193.5h0M904.5 193.5h0M913.5 193.5h0M922.5 193.5h0M931.5 193.5h0M940.5 193.5h0M949.5 193.5h0M148.5 202.5h0M157.5 202.5h0M166.5 202.5h0M175.5 202.5h0M184.5 202.5h0M193.5 202.5h0M202.5 202.5h0M211.5 202.5h0M220.5 202.5h0M229.5 202.5h0M265.5 202.5h0M274.5 202.5h0M355.5 202.5h0M364.5 202.5h0M373.5 202.5h0M382.5 202.5h0M391.5 202.5h0M400.5 202.5h0M409.5 202.5h0M418.5 202.5h0M427.5 202.5h0M436.5 202.5h0M499.5 202.5h0M508.5 202.5h0M517.5 202.5h0M544.5 202.5h0M553.5 202.5h0M562.5 202.5h0M643.5 202.5h0M652.5 202.5h0M661.5 202.5h0M688.5 202.5h0M697.5 202.5h0M706.5 202.5h0M715.5 202.5h0M724.5 202.5h0M733.5 202.5h0M778.5 202.5h0M787.5 202.5h0M796.5 202.5h0M805.5 202.5h0M814.5 202.5h0M823.5 202.5h0M841.5 202.5h0M850.5 202.5h0M859.5 202.5h0M868.5 202.5h0M877.5 202.5h0M886.5 202.5h0M895.5 202.5h0M904.5 202.5h0M913.5 202.5h0M922.5 202.5h0M931.5 202.5h0M940.5 202.5h0M949.5 202.5h0M157.5 211.5h0M166.5 211.5h0M175.5 211.5h0M184.5 211.5h0M193.5 211.5h0M202.5 211.5h0M211.5 211.5h0M220.5 211.5h0M409.5 211.5h0M418.5 211.5h0M427.5 211.5h0M517.5 211.5h0M526.5 211.5h0M544.5 211.5h0M553.5 211.5h0M562.5 211.5h0M652.5 211.5h0M661.5 211.5h0M688.5 211.5h0M697.5 211.5h0M733.5 211.5h0M787.5 211.5h0M796.5 211.5h0M805.5 211.5h0M814.5 211.5h0M823.5 211.5h0M832.5 211.5h0M841.5 211.5h0M850.5 211.5h0M859.5 211.5h0M868.5 211.5h0M877.5 211.5h0M886.5 211.5h0M895.5 211.5h0M904.5 211.5h0M913.5 211.5h0M922.5 211.5h0M931.5 211.5h0M940.5 211.5h0M949.5 211.5h0M166.5 220.5h0M175.5 220.5h0M184.5 220.5h0M193.5 220.5h0M202.5 220.5h0M211.5 220.5h0M220.5 220.5h0M409.5 220.5h0M517.5 220.5h0M526.5 220.5h0M553.5 220.5h0M562.5 220.5h0M571.5 220.5h0M787.5 220.5h0M823.5 220.5h0M832.5 220.5h0M841.5 220.5h0M850.5 220.5h0M859.5 220.5h0M868.5 220.5h0M877.5 220.5h0M886.5 220.5h0M895.5 220.5h0M904.5 220.5h0M913.5 220.5h0M922.5 220.5h0M931.5 220.5h0M940.5 220.5h0M949.5 220.5h0M175.5 229.5h0M184.5 229.5h0M193.5 229.5h0M202.5 229.5h0M211.5 229.5h0M220.5 229.5h0M517.5 229.5h0M526.5 229.5h0M553.5 229.5h0M562.5 229.5h0M580.5 229.5h0M832.5 229.5h0M841.5 229.5h0M850.5 229.5h0M859.5 229.5h0M868.5 229.5h0M877.5 229.5h0M886.5 229.5h0M895.5 229.5h0M904.5 229.5h0M913.5 229.5h0M922.5 229.5h0M931.5 229.5h0M940.5 229.5h0M949.5 229.5h0M184.5 238.5h0M193.5 238.5h0M202.5 238.5h0M211.5 238.5h0M220.5 238.5h0M517.5 238.5h0M571.5 238.5h0M580.5 238.5h0M868.5 238.5h0M877.5 238.5h0M886.5 238.5h0M895.5 238.5h0M904.5 238.5h0M913.5 238.5h0M922.5 238.5h0M931.5 238.5h0M940.5 238.5h0M949.5 238.5h0M193.5 247.5h0M202.5 247.5h0M211.5 247.5h0M220.5 247.5h0M508.5 247.5h0M517.5 247.5h0M526.5 247.5h0M571.5 247.5h0M580.5 247.5h0M886.5 247.5h0M895.5 247.5h0M904.5 247.5h0M913.5 247.5h0M922.5 247.5h0M931.5 247.5h0M940.5 247.5h0M949.5 247.5h0M202.5 256.5h0M814.5 256.5h0M895.5 256.5h0M904.5 256.5h0M913.5 256.5h0M922.5 256.5h0M931.5 256.5h0M940.5 256.5h0M949.5 256.5h0M229.5 265.5h0M238.5 265.5h0M247.5 265.5h0M256.5 265.5h0M814.5 265.5h0M904.5 265.5h0M913.5 265.5h0M922.5 265.5h0M931.5 265.5h0M940.5 265.5h0M949.5 265.5h0M229.5 274.5h0M238.5 274.5h0M247.5 274.5h0M256.5 274.5h0M265.5 274.5h0M274.5 274.5h0M283.5 274.5h0M328.5 274.5h0M814.5 274.5h0M904.5 274.5h0M913.5 274.5h0M922.5 274.5h0M931.5 274.5h0M940.5 274.5h0M247.5 283.5h0M256.5 283.5h0M265.5 283.5h0M274.5 283.5h0M283.5 283.5h0M292.5 283.5h0M301.5 283.5h0M310.5 283.5h0M319.5 283.5h0M328.5 283.5h0M337.5 283.5h0M346.5 283.5h0M355.5 283.5h0M364.5 283.5h0M373.5 283.5h0M382.5 283.5h0M391.5 283.5h0M904.5 283.5h0M913.5 283.5h0M922.5 283.5h0M931.5 283.5h0M940.5 283.5h0M949.5 283.5h0M265.5 292.5h0M274.5 292.5h0M283.5 292.5h0M292.5 292.5h0M301.5 292.5h0M310.5 292.5h0M319.5 292.5h0M328.5 292.5h0M337.5 292.5h0M346.5 292.5h0M355.5 292.5h0M364.5 292.5h0M751.5 292.5h0M895.5 292.5h0M904.5 292.5h0M913.5 292.5h0M922.5 292.5h0M931.5 292.5h0M940.5 292.5h0M949.5 292.5h0M319.5 301.5h0M328.5 301.5h0M337.5 301.5h0M346.5 301.5h0M355.5 301.5h0M364.5 301.5h0M373.5 301.5h0M382.5 301.5h0M391.5 301.5h0M400.5 301.5h0M751.5 301.5h0M886.5 301.5h0M895.5 301.5h0M904.5 301.5h0M913.5 301.5h0M922.5 301.5h0M931.5 301.5h0M940.5 301.5h0M949.5 301.5h0M364.5 310.5h0M391.5 310.5h0M400.5 310.5h0M409.5 310.5h0M418.5 310.5h0M427.5 310.5h0M445.5 310.5h0M481.5 310.5h0M490.5 310.5h0M526.5 310.5h0M535.5 310.5h0M616.5 310.5h0M886.5 310.5h0M895.5 310.5h0M904.5 310.5h0M940.5 310.5h0M949.5 310.5h0M436.5 319.5h0M445.5 319.5h0M454.5 319.5h0M463.5 319.5h0M472.5 319.5h0M481.5 319.5h0M490.5 319.5h0M517.5 319.5h0M526.5 319.5h0M535.5 319.5h0M544.5 319.5h0M553.5 319.5h0M949.5 319.5h0M616.5 328.5h0M499.5 337.5h0M508.5 337.5h0M517.5 337.5h0M526.5 337.5h0M598.5 337.5h0M607.5 337.5h0M616.5 337.5h0M526.5 346.5h0M535.5 346.5h0M598.5 346.5h0M607.5 346.5h0" fill="none" stroke="#37352f" stroke-opacity="0.22" stroke-width="5" stroke-linecap="round" class="max-sm:[stroke-width:7]"/>
+          <div id="nusantara-map-stage" class="relative overflow-hidden rounded-xl border border-transparent select-none transition-colors duration-300">
+            <!-- Bar navigasi saat mode zoom ke provinsi -->
+            <div id="map-zoom-bar" hidden class="absolute inset-x-3 top-3 z-20 flex items-center">
+              <button id="map-zoom-back" type="button"
+                class="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-white/95 px-3.5 text-xs font-semibold text-ink shadow-sm backdrop-blur transition hover:border-brand/40 hover:bg-soft">
+                <span aria-hidden="true">←</span>
+                <span>Kembali ke Peta Indonesia</span>
+              </button>
+            </div>
+
+            <svg viewBox="0 0 960 380" role="img" aria-labelledby="peta-title" class="block h-auto w-full">
+              <title id="peta-title">Peta Indonesia interaktif dari titik-titik, menampilkan persebaran provinsi dan kota sekolah terdaftar di Sigi</title>
+              <g id="map-svg-camera" class="map-svg-camera">
+                <path d="M13.5 22.5h0M13.5 31.5h0M22.5 31.5h0M31.5 31.5h0M40.5 31.5h0M49.5 31.5h0M58.5 31.5h0M22.5 40.5h0M31.5 40.5h0M40.5 40.5h0M49.5 40.5h0M58.5 40.5h0M31.5 49.5h0M40.5 49.5h0M49.5 49.5h0M58.5 49.5h0M67.5 49.5h0M436.5 49.5h0M445.5 49.5h0M454.5 49.5h0M40.5 58.5h0M49.5 58.5h0M58.5 58.5h0M67.5 58.5h0M76.5 58.5h0M274.5 58.5h0M436.5 58.5h0M445.5 58.5h0M454.5 58.5h0M463.5 58.5h0M49.5 67.5h0M58.5 67.5h0M67.5 67.5h0M76.5 67.5h0M85.5 67.5h0M94.5 67.5h0M436.5 67.5h0M445.5 67.5h0M454.5 67.5h0M463.5 67.5h0M634.5 67.5h0M58.5 76.5h0M67.5 76.5h0M76.5 76.5h0M85.5 76.5h0M94.5 76.5h0M103.5 76.5h0M427.5 76.5h0M436.5 76.5h0M445.5 76.5h0M454.5 76.5h0M463.5 76.5h0M31.5 85.5h0M67.5 85.5h0M76.5 85.5h0M85.5 85.5h0M94.5 85.5h0M103.5 85.5h0M112.5 85.5h0M427.5 85.5h0M436.5 85.5h0M445.5 85.5h0M454.5 85.5h0M463.5 85.5h0M472.5 85.5h0M76.5 94.5h0M85.5 94.5h0M94.5 94.5h0M103.5 94.5h0M112.5 94.5h0M121.5 94.5h0M130.5 94.5h0M418.5 94.5h0M427.5 94.5h0M436.5 94.5h0M445.5 94.5h0M454.5 94.5h0M463.5 94.5h0M472.5 94.5h0M85.5 103.5h0M94.5 103.5h0M103.5 103.5h0M112.5 103.5h0M121.5 103.5h0M130.5 103.5h0M139.5 103.5h0M301.5 103.5h0M409.5 103.5h0M418.5 103.5h0M427.5 103.5h0M436.5 103.5h0M445.5 103.5h0M454.5 103.5h0M463.5 103.5h0M472.5 103.5h0M679.5 103.5h0M58.5 112.5h0M85.5 112.5h0M94.5 112.5h0M103.5 112.5h0M112.5 112.5h0M121.5 112.5h0M130.5 112.5h0M139.5 112.5h0M148.5 112.5h0M157.5 112.5h0M301.5 112.5h0M310.5 112.5h0M364.5 112.5h0M373.5 112.5h0M382.5 112.5h0M391.5 112.5h0M400.5 112.5h0M409.5 112.5h0M418.5 112.5h0M427.5 112.5h0M436.5 112.5h0M445.5 112.5h0M454.5 112.5h0M463.5 112.5h0M472.5 112.5h0M481.5 112.5h0M490.5 112.5h0M544.5 112.5h0M616.5 112.5h0M679.5 112.5h0M688.5 112.5h0M697.5 112.5h0M94.5 121.5h0M103.5 121.5h0M112.5 121.5h0M121.5 121.5h0M130.5 121.5h0M139.5 121.5h0M148.5 121.5h0M157.5 121.5h0M166.5 121.5h0M292.5 121.5h0M301.5 121.5h0M310.5 121.5h0M319.5 121.5h0M328.5 121.5h0M337.5 121.5h0M346.5 121.5h0M355.5 121.5h0M364.5 121.5h0M373.5 121.5h0M382.5 121.5h0M391.5 121.5h0M400.5 121.5h0M409.5 121.5h0M418.5 121.5h0M427.5 121.5h0M436.5 121.5h0M445.5 121.5h0M454.5 121.5h0M463.5 121.5h0M472.5 121.5h0M526.5 121.5h0M535.5 121.5h0M544.5 121.5h0M553.5 121.5h0M562.5 121.5h0M571.5 121.5h0M580.5 121.5h0M589.5 121.5h0M598.5 121.5h0M607.5 121.5h0M679.5 121.5h0M688.5 121.5h0M94.5 130.5h0M103.5 130.5h0M112.5 130.5h0M121.5 130.5h0M130.5 130.5h0M139.5 130.5h0M148.5 130.5h0M157.5 130.5h0M166.5 130.5h0M175.5 130.5h0M292.5 130.5h0M301.5 130.5h0M310.5 130.5h0M319.5 130.5h0M328.5 130.5h0M337.5 130.5h0M346.5 130.5h0M355.5 130.5h0M364.5 130.5h0M373.5 130.5h0M382.5 130.5h0M391.5 130.5h0M400.5 130.5h0M409.5 130.5h0M418.5 130.5h0M427.5 130.5h0M436.5 130.5h0M445.5 130.5h0M454.5 130.5h0M463.5 130.5h0M517.5 130.5h0M589.5 130.5h0M598.5 130.5h0M679.5 130.5h0M697.5 130.5h0M103.5 139.5h0M112.5 139.5h0M121.5 139.5h0M130.5 139.5h0M139.5 139.5h0M148.5 139.5h0M157.5 139.5h0M166.5 139.5h0M175.5 139.5h0M202.5 139.5h0M301.5 139.5h0M310.5 139.5h0M319.5 139.5h0M328.5 139.5h0M337.5 139.5h0M346.5 139.5h0M355.5 139.5h0M364.5 139.5h0M373.5 139.5h0M382.5 139.5h0M391.5 139.5h0M400.5 139.5h0M409.5 139.5h0M418.5 139.5h0M427.5 139.5h0M436.5 139.5h0M445.5 139.5h0M454.5 139.5h0M463.5 139.5h0M517.5 139.5h0M679.5 139.5h0M742.5 139.5h0M76.5 148.5h0M112.5 148.5h0M121.5 148.5h0M130.5 148.5h0M139.5 148.5h0M148.5 148.5h0M157.5 148.5h0M166.5 148.5h0M175.5 148.5h0M301.5 148.5h0M310.5 148.5h0M319.5 148.5h0M328.5 148.5h0M337.5 148.5h0M346.5 148.5h0M355.5 148.5h0M364.5 148.5h0M373.5 148.5h0M382.5 148.5h0M391.5 148.5h0M400.5 148.5h0M409.5 148.5h0M418.5 148.5h0M427.5 148.5h0M436.5 148.5h0M445.5 148.5h0M454.5 148.5h0M463.5 148.5h0M517.5 148.5h0M553.5 148.5h0M670.5 148.5h0M769.5 148.5h0M778.5 148.5h0M787.5 148.5h0M85.5 157.5h0M121.5 157.5h0M130.5 157.5h0M139.5 157.5h0M148.5 157.5h0M157.5 157.5h0M166.5 157.5h0M175.5 157.5h0M184.5 157.5h0M310.5 157.5h0M319.5 157.5h0M328.5 157.5h0M337.5 157.5h0M346.5 157.5h0M355.5 157.5h0M364.5 157.5h0M373.5 157.5h0M382.5 157.5h0M391.5 157.5h0M400.5 157.5h0M409.5 157.5h0M418.5 157.5h0M427.5 157.5h0M436.5 157.5h0M445.5 157.5h0M454.5 157.5h0M517.5 157.5h0M526.5 157.5h0M553.5 157.5h0M562.5 157.5h0M571.5 157.5h0M742.5 157.5h0M751.5 157.5h0M760.5 157.5h0M769.5 157.5h0M778.5 157.5h0M787.5 157.5h0M796.5 157.5h0M805.5 157.5h0M85.5 166.5h0M121.5 166.5h0M130.5 166.5h0M139.5 166.5h0M148.5 166.5h0M157.5 166.5h0M166.5 166.5h0M175.5 166.5h0M184.5 166.5h0M193.5 166.5h0M319.5 166.5h0M328.5 166.5h0M337.5 166.5h0M346.5 166.5h0M355.5 166.5h0M364.5 166.5h0M373.5 166.5h0M382.5 166.5h0M391.5 166.5h0M400.5 166.5h0M409.5 166.5h0M418.5 166.5h0M427.5 166.5h0M436.5 166.5h0M445.5 166.5h0M508.5 166.5h0M517.5 166.5h0M526.5 166.5h0M535.5 166.5h0M544.5 166.5h0M553.5 166.5h0M562.5 166.5h0M580.5 166.5h0M589.5 166.5h0M751.5 166.5h0M760.5 166.5h0M769.5 166.5h0M778.5 166.5h0M787.5 166.5h0M796.5 166.5h0M805.5 166.5h0M130.5 175.5h0M139.5 175.5h0M148.5 175.5h0M157.5 175.5h0M166.5 175.5h0M175.5 175.5h0M184.5 175.5h0M193.5 175.5h0M220.5 175.5h0M229.5 175.5h0M319.5 175.5h0M328.5 175.5h0M337.5 175.5h0M346.5 175.5h0M355.5 175.5h0M364.5 175.5h0M373.5 175.5h0M382.5 175.5h0M391.5 175.5h0M400.5 175.5h0M409.5 175.5h0M418.5 175.5h0M427.5 175.5h0M436.5 175.5h0M445.5 175.5h0M508.5 175.5h0M517.5 175.5h0M526.5 175.5h0M535.5 175.5h0M544.5 175.5h0M553.5 175.5h0M616.5 175.5h0M625.5 175.5h0M634.5 175.5h0M643.5 175.5h0M724.5 175.5h0M769.5 175.5h0M778.5 175.5h0M787.5 175.5h0M796.5 175.5h0M805.5 175.5h0M850.5 175.5h0M859.5 175.5h0M877.5 175.5h0M886.5 175.5h0M895.5 175.5h0M103.5 184.5h0M130.5 184.5h0M139.5 184.5h0M148.5 184.5h0M157.5 184.5h0M166.5 184.5h0M175.5 184.5h0M184.5 184.5h0M193.5 184.5h0M202.5 184.5h0M229.5 184.5h0M319.5 184.5h0M328.5 184.5h0M337.5 184.5h0M346.5 184.5h0M355.5 184.5h0M364.5 184.5h0M373.5 184.5h0M382.5 184.5h0M391.5 184.5h0M400.5 184.5h0M409.5 184.5h0M418.5 184.5h0M427.5 184.5h0M436.5 184.5h0M445.5 184.5h0M508.5 184.5h0M517.5 184.5h0M526.5 184.5h0M535.5 184.5h0M544.5 184.5h0M553.5 184.5h0M805.5 184.5h0M859.5 184.5h0M868.5 184.5h0M877.5 184.5h0M886.5 184.5h0M895.5 184.5h0M904.5 184.5h0M913.5 184.5h0M112.5 193.5h0M139.5 193.5h0M148.5 193.5h0M157.5 193.5h0M166.5 193.5h0M175.5 193.5h0M184.5 193.5h0M193.5 193.5h0M202.5 193.5h0M211.5 193.5h0M220.5 193.5h0M238.5 193.5h0M265.5 193.5h0M274.5 193.5h0M319.5 193.5h0M328.5 193.5h0M337.5 193.5h0M346.5 193.5h0M355.5 193.5h0M364.5 193.5h0M373.5 193.5h0M382.5 193.5h0M391.5 193.5h0M400.5 193.5h0M409.5 193.5h0M418.5 193.5h0M427.5 193.5h0M436.5 193.5h0M499.5 193.5h0M508.5 193.5h0M517.5 193.5h0M526.5 193.5h0M544.5 193.5h0M553.5 193.5h0M787.5 193.5h0M796.5 193.5h0M805.5 193.5h0M814.5 193.5h0M850.5 193.5h0M859.5 193.5h0M868.5 193.5h0M877.5 193.5h0M886.5 193.5h0M895.5 193.5h0M904.5 193.5h0M913.5 193.5h0M922.5 193.5h0M931.5 193.5h0M940.5 193.5h0M949.5 193.5h0M148.5 202.5h0M157.5 202.5h0M166.5 202.5h0M175.5 202.5h0M184.5 202.5h0M193.5 202.5h0M202.5 202.5h0M211.5 202.5h0M220.5 202.5h0M229.5 202.5h0M265.5 202.5h0M274.5 202.5h0M355.5 202.5h0M364.5 202.5h0M373.5 202.5h0M382.5 202.5h0M391.5 202.5h0M400.5 202.5h0M409.5 202.5h0M418.5 202.5h0M427.5 202.5h0M436.5 202.5h0M499.5 202.5h0M508.5 202.5h0M517.5 202.5h0M544.5 202.5h0M553.5 202.5h0M562.5 202.5h0M643.5 202.5h0M652.5 202.5h0M661.5 202.5h0M688.5 202.5h0M697.5 202.5h0M706.5 202.5h0M715.5 202.5h0M724.5 202.5h0M733.5 202.5h0M778.5 202.5h0M787.5 202.5h0M796.5 202.5h0M805.5 202.5h0M814.5 202.5h0M823.5 202.5h0M841.5 202.5h0M850.5 202.5h0M859.5 202.5h0M868.5 202.5h0M877.5 202.5h0M886.5 202.5h0M895.5 202.5h0M904.5 202.5h0M913.5 202.5h0M922.5 202.5h0M931.5 202.5h0M940.5 202.5h0M949.5 202.5h0M157.5 211.5h0M166.5 211.5h0M175.5 211.5h0M184.5 211.5h0M193.5 211.5h0M202.5 211.5h0M211.5 211.5h0M220.5 211.5h0M409.5 211.5h0M418.5 211.5h0M427.5 211.5h0M517.5 211.5h0M526.5 211.5h0M544.5 211.5h0M553.5 211.5h0M562.5 211.5h0M652.5 211.5h0M661.5 211.5h0M688.5 211.5h0M697.5 211.5h0M733.5 211.5h0M787.5 211.5h0M796.5 211.5h0M805.5 211.5h0M814.5 211.5h0M823.5 211.5h0M832.5 211.5h0M841.5 211.5h0M850.5 211.5h0M859.5 211.5h0M868.5 211.5h0M877.5 211.5h0M886.5 211.5h0M895.5 211.5h0M904.5 211.5h0M913.5 211.5h0M922.5 211.5h0M931.5 211.5h0M940.5 211.5h0M949.5 211.5h0M166.5 220.5h0M175.5 220.5h0M184.5 220.5h0M193.5 220.5h0M202.5 220.5h0M211.5 220.5h0M220.5 220.5h0M409.5 220.5h0M517.5 220.5h0M526.5 220.5h0M553.5 220.5h0M562.5 220.5h0M571.5 220.5h0M787.5 220.5h0M823.5 220.5h0M832.5 220.5h0M841.5 220.5h0M850.5 220.5h0M859.5 220.5h0M868.5 220.5h0M877.5 220.5h0M886.5 220.5h0M895.5 220.5h0M904.5 220.5h0M913.5 220.5h0M922.5 220.5h0M931.5 220.5h0M940.5 220.5h0M949.5 220.5h0M175.5 229.5h0M184.5 229.5h0M193.5 229.5h0M202.5 229.5h0M211.5 229.5h0M220.5 229.5h0M517.5 229.5h0M526.5 229.5h0M553.5 229.5h0M562.5 229.5h0M580.5 229.5h0M832.5 229.5h0M841.5 229.5h0M850.5 229.5h0M859.5 229.5h0M868.5 229.5h0M877.5 229.5h0M886.5 229.5h0M895.5 229.5h0M904.5 229.5h0M913.5 229.5h0M922.5 229.5h0M931.5 229.5h0M940.5 229.5h0M949.5 229.5h0M184.5 238.5h0M193.5 238.5h0M202.5 238.5h0M211.5 238.5h0M220.5 238.5h0M517.5 238.5h0M571.5 238.5h0M580.5 238.5h0M868.5 238.5h0M877.5 238.5h0M886.5 238.5h0M895.5 238.5h0M904.5 238.5h0M913.5 238.5h0M922.5 238.5h0M931.5 238.5h0M940.5 238.5h0M949.5 238.5h0M193.5 247.5h0M202.5 247.5h0M211.5 247.5h0M220.5 247.5h0M508.5 247.5h0M517.5 247.5h0M526.5 247.5h0M571.5 247.5h0M580.5 247.5h0M886.5 247.5h0M895.5 247.5h0M904.5 247.5h0M913.5 247.5h0M922.5 247.5h0M931.5 247.5h0M940.5 247.5h0M949.5 247.5h0M202.5 256.5h0M814.5 256.5h0M895.5 256.5h0M904.5 256.5h0M913.5 256.5h0M922.5 256.5h0M931.5 256.5h0M940.5 256.5h0M949.5 256.5h0M229.5 265.5h0M238.5 265.5h0M247.5 265.5h0M256.5 265.5h0M814.5 265.5h0M904.5 265.5h0M913.5 265.5h0M922.5 265.5h0M931.5 265.5h0M940.5 265.5h0M949.5 265.5h0M229.5 274.5h0M238.5 274.5h0M247.5 274.5h0M256.5 274.5h0M265.5 274.5h0M274.5 274.5h0M283.5 274.5h0M328.5 274.5h0M814.5 274.5h0M904.5 274.5h0M913.5 274.5h0M922.5 274.5h0M931.5 274.5h0M940.5 274.5h0M247.5 283.5h0M256.5 283.5h0M265.5 283.5h0M274.5 283.5h0M283.5 283.5h0M292.5 283.5h0M301.5 283.5h0M310.5 283.5h0M319.5 283.5h0M328.5 283.5h0M337.5 283.5h0M346.5 283.5h0M355.5 283.5h0M364.5 283.5h0M373.5 283.5h0M382.5 283.5h0M391.5 283.5h0M904.5 283.5h0M913.5 283.5h0M922.5 283.5h0M931.5 283.5h0M940.5 283.5h0M949.5 283.5h0M265.5 292.5h0M274.5 292.5h0M283.5 292.5h0M292.5 292.5h0M301.5 292.5h0M310.5 292.5h0M319.5 292.5h0M328.5 292.5h0M337.5 292.5h0M346.5 292.5h0M355.5 292.5h0M364.5 292.5h0M751.5 292.5h0M895.5 292.5h0M904.5 292.5h0M913.5 292.5h0M922.5 292.5h0M931.5 292.5h0M940.5 292.5h0M949.5 292.5h0M319.5 301.5h0M328.5 301.5h0M337.5 301.5h0M346.5 301.5h0M355.5 301.5h0M364.5 301.5h0M373.5 301.5h0M382.5 301.5h0M391.5 301.5h0M400.5 301.5h0M751.5 301.5h0M886.5 301.5h0M895.5 301.5h0M904.5 301.5h0M913.5 301.5h0M922.5 301.5h0M931.5 301.5h0M940.5 301.5h0M949.5 301.5h0M364.5 310.5h0M391.5 310.5h0M400.5 310.5h0M409.5 310.5h0M418.5 310.5h0M427.5 310.5h0M445.5 310.5h0M481.5 310.5h0M490.5 310.5h0M526.5 310.5h0M535.5 310.5h0M616.5 310.5h0M886.5 310.5h0M895.5 310.5h0M904.5 310.5h0M940.5 310.5h0M949.5 310.5h0M436.5 319.5h0M445.5 319.5h0M454.5 319.5h0M463.5 319.5h0M472.5 319.5h0M481.5 319.5h0M490.5 319.5h0M517.5 319.5h0M526.5 319.5h0M535.5 319.5h0M544.5 319.5h0M553.5 319.5h0M949.5 319.5h0M616.5 328.5h0M499.5 337.5h0M508.5 337.5h0M517.5 337.5h0M526.5 337.5h0M598.5 337.5h0M607.5 337.5h0M616.5 337.5h0M526.5 346.5h0M535.5 346.5h0M598.5 346.5h0M607.5 346.5h0" fill="none" stroke="#37352f" stroke-opacity="0.22" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke" class="max-sm:[stroke-width:6]"/>
+              </g>
             </svg>
             <div id="map-pins-layer" class="absolute inset-0"></div>
-            <div id="map-tooltip" role="tooltip" hidden class="pointer-events-none absolute z-20 max-w-[15rem] rounded-xl bg-ink px-3 py-2 text-left text-xs text-white shadow-lg"></div>
+            <div id="map-tooltip" role="tooltip" hidden class="pointer-events-none absolute z-30 max-w-[16rem] rounded-xl bg-ink px-3 py-2 text-left text-xs text-white shadow-lg"></div>
           </div>
-          <figcaption id="map-caption" class="mt-4 text-sm text-muted">Setiap titik adalah daratan Indonesia. Klik penanda untuk melihat profil lengkap sekolah.</figcaption>
+
+          <!-- Bar pintasan wilayah aktif (sinkron 2 arah dengan level peta: Provinsi saat nasional, Kota saat zoom) -->
+          <div id="map-quick-nav" aria-label="Pintasan wilayah aktif di peta" class="mt-5 flex flex-wrap items-center justify-center gap-2"></div>
+
+          <figcaption id="map-caption" class="mt-4 text-sm text-muted">Setiap titik adalah daratan Indonesia. Klik provinsi untuk memperbesar, lalu pilih kota untuk melihat daftar sekolahnya.</figcaption>
         </figure>
       </div>
     </section>
@@ -822,7 +913,7 @@
     <footer id="drawer-footer" hidden class="shrink-0 border-t border-line bg-white px-5 py-4"></footer>
   </aside>
 
-  <script src="data/indonesia-cities.js?v=20261128a"></script>
+  <script src="data/indonesia-cities.js?v=20261128c"></script>
   <script>
     // Maskot hero melambai sekali saat dibuka, lalu lagi setiap kali kursor masuk atau maskot disentuh.
     const heroKijang = document.getElementById('hero-kijang');
@@ -859,6 +950,49 @@
       link.href = `https://wa.me/${KONTAK_WHATSAPP}?text=${encodeURIComponent('Halo, saya tertarik dengan Sigi untuk sekolah kami.')}`;
       link.hidden = false;
     }
+
+    /* Status sesi login di navbar: bila sudah masuk, sembunyikan Masuk & Daftar dan tampilkan tombol profil saja. */
+    (() => {
+      const hasServer = (location.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(location.hostname))
+        || (location.protocol === 'https:' && location.hostname.endsWith('.vercel.app'));
+      if (!hasServer) return;
+
+      const skel = document.getElementById('nav-auth-skeleton');
+      const guest = document.getElementById('nav-auth-guest');
+      const userBtn = document.getElementById('nav-auth-user');
+      const avatar = document.getElementById('nav-user-avatar');
+      const nameEl = document.getElementById('nav-user-name');
+      const mobileLink = document.getElementById('mobile-auth-link');
+
+      guest.hidden = true;
+      skel.hidden = false;
+
+      fetch('/api/auth/me', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          skel.hidden = true;
+          if (data?.authenticated && data.user) {
+            const label = data.school?.name || data.user.name || data.user.email || 'Profil';
+            avatar.textContent = (label.trim()[0] || 'P').toUpperCase();
+            nameEl.textContent = label;
+            userBtn.setAttribute('aria-label', `Buka profil ${label}`);
+            userBtn.hidden = false;
+            guest.hidden = true;
+            if (mobileLink) {
+              mobileLink.href = 'dashboard.html#/info';
+              mobileLink.textContent = `Profil · ${label}`;
+            }
+            return;
+          }
+          userBtn.hidden = true;
+          guest.hidden = false;
+        })
+        .catch(() => {
+          skel.hidden = true;
+          userBtn.hidden = true;
+          guest.hidden = false;
+        });
+    })();
 
     /* ==================== Peta Sekolah Interaktif Nusantara & Slide-Over Sidebar ==================== */
     (() => {
@@ -902,7 +1036,11 @@
 
       const mapEl = {
         stage: document.getElementById('nusantara-map-stage'),
+        svgCamera: document.getElementById('map-svg-camera'),
+        zoomBar: document.getElementById('map-zoom-bar'),
+        zoomBack: document.getElementById('map-zoom-back'),
         pinsLayer: document.getElementById('map-pins-layer'),
+        quickNav: document.getElementById('map-quick-nav'),
         tooltip: document.getElementById('map-tooltip'),
         summary: document.getElementById('map-summary'),
         caption: document.getElementById('map-caption'),
@@ -918,9 +1056,14 @@
         footer: document.getElementById('drawer-footer'),
       };
 
+      const SVG_W = LOC.SVG_W || 960;
+      const SVG_H = LOC.SVG_H || 380;
+
       let schoolsList = [];
-      let clusters = [];
-      let activeClusterId = null;
+      let provincesList = []; // [{ id, province, svgX, svgY, schools, cities: [{ id, city, province, svgX, svgY, schools }] }]
+      let zoomedProvince = null; // null = Level 1 (Nasional), object = Level 2 (Zoom Provinsi)
+      let currentCamera = { scale: 1, tx: 0, ty: 0 };
+      let activeCityId = null;
       let activeTriggerBtn = null;
       let drawerOpen = false;
       let closeTimer = null;
@@ -946,72 +1089,177 @@
         }
       }
 
-      function groupSchoolsIntoClusters(list) {
-        const groups = new Map();
+      function svgToScreenPct(svgX, svgY, cam = currentCamera) {
+        return {
+          left: ((svgX * cam.scale + cam.tx) / SVG_W) * 100,
+          top: ((svgY * cam.scale + cam.ty) / SVG_H) * 100,
+        };
+      }
+
+      // Pilih arah kapsul angka/label (top/bottom/left/right) agar tidak menutupi pin tetangga,
+      // sementara TITIK DOT tetap 100% terkunci di koordinat geografis aslinya.
+      function chooseCalloutDirection(idx, allItems, preferOrder) {
+        const me = allItems[idx];
+        const offsets = {
+          top: [0, -1],
+          bottom: [0, 1],
+          left: [-1, 0],
+          right: [1, 0],
+        };
+        const candidates = preferOrder || ['top', 'bottom', 'right', 'left'];
+        let bestDir = candidates[0];
+        let bestScore = -Infinity;
+        for (const dir of candidates) {
+          const [ox, oy] = offsets[dir];
+          // Hindari keluar batas bingkai peta
+          if ((dir === 'top' && me.top < 16) || (dir === 'bottom' && me.top > 84) || (dir === 'left' && me.left < 16) || (dir === 'right' && me.left > 84)) {
+            continue;
+          }
+          let score = 0;
+          for (let j = 0; j < allItems.length; j++) {
+            if (j === idx) continue;
+            const other = allItems[j];
+            const dx = other.left - me.left;
+            const dy = other.top - me.top;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 22 && dist > 0.001) {
+              // Penalti jika arah kapsul mengarah ke pin tetangga terdekat
+              const dotProd = (dx * ox + dy * oy) / dist;
+              score -= (dotProd + 0.35) * (24 - dist);
+            }
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            bestDir = dir;
+          }
+        }
+        return bestDir;
+      }
+
+      function applyCalloutPosition(el, dir, gapPx = 4) {
+        if (dir === 'top') {
+          el.style.left = '50%';
+          el.style.bottom = `calc(100% + ${gapPx}px)`;
+          el.style.transform = 'translateX(-50%)';
+        } else if (dir === 'bottom') {
+          el.style.left = '50%';
+          el.style.top = `calc(100% + ${gapPx}px)`;
+          el.style.transform = 'translateX(-50%)';
+        } else if (dir === 'left') {
+          el.style.right = `calc(100% + ${gapPx}px)`;
+          el.style.top = '50%';
+          el.style.transform = 'translateY(-50%)';
+        } else {
+          el.style.left = `calc(100% + ${gapPx}px)`;
+          el.style.top = '50%';
+          el.style.transform = 'translateY(-50%)';
+        }
+      }
+
+      function buildProvinceTree(list) {
+        const provMap = new Map();
         for (const school of list) {
-          const pos = LOC.projectToMap(school.latitude, school.longitude);
-          if (!pos) continue;
-          const key = school.city
-            ? `${school.province.toLowerCase()}::${school.city.toLowerCase()}`
-            : `${Math.round(pos.left * 2)}::${Math.round(pos.top * 2)}`;
-          if (!groups.has(key)) {
-            groups.set(key, {
-              id: key,
-              city: school.city || 'Indonesia',
-              province: school.province || '',
-              left: pos.left,
-              top: pos.top,
+          const pt = LOC.projectToSvg?.(school.latitude, school.longitude);
+          if (!pt) continue;
+          const provName = (school.province || 'Lainnya').trim();
+          const provKey = provName.toLowerCase();
+          if (!provMap.has(provKey)) {
+            provMap.set(provKey, {
+              id: provKey,
+              province: provName,
+              schools: [],
+              cityMap: new Map(),
+            });
+          }
+          const provEntry = provMap.get(provKey);
+          provEntry.schools.push(school);
+
+          const cityName = (school.city || provName).trim();
+          const cityKey = `${provKey}::${cityName.toLowerCase()}`;
+          if (!provEntry.cityMap.has(cityKey)) {
+            provEntry.cityMap.set(cityKey, {
+              id: cityKey,
+              city: cityName,
+              province: provName,
+              svgX: pt.x,
+              svgY: pt.y,
               schools: [],
             });
           }
-          groups.get(key).schools.push(school);
+          provEntry.cityMap.get(cityKey).schools.push(school);
         }
-        return [...groups.values()];
+
+        const result = [];
+        for (const entry of provMap.values()) {
+          const cities = [...entry.cityMap.values()].sort(
+            (a, b) => b.schools.length - a.schools.length || a.city.localeCompare(b.city, 'id'),
+          );
+          const anchor = LOC.getProvinceAnchor?.(entry.province) || { x: cities[0].svgX, y: cities[0].svgY };
+          const cam = LOC.getProvinceCamera?.(entry.province, entry.schools) || { scale: 3.5, tx: 0, ty: 0, cx: anchor.x, cy: anchor.y };
+          result.push({
+            id: entry.id,
+            province: entry.province,
+            svgX: anchor.x,
+            svgY: anchor.y,
+            camera: cam,
+            schools: entry.schools,
+            cities,
+          });
+        }
+        return result.sort((a, b) => b.schools.length - a.schools.length || a.province.localeCompare(b.province, 'id'));
       }
 
       function renderSummaryLoading() {
         mapEl.summary.setAttribute('aria-busy', 'true');
-        const bar = mk('span', 'skeleton h-7 w-64 rounded-full');
+        const bar = mk('span', 'skeleton h-7 w-72 rounded-full');
         bar.setAttribute('aria-hidden', 'true');
         mapEl.summary.replaceChildren(bar, mk('span', 'sr-only', 'Memuat data sekolah terdaftar dari database...'));
+
+        mapEl.quickNav.setAttribute('aria-busy', 'true');
+        const c1 = mk('span', 'skeleton h-9 w-36 rounded-full');
+        const c2 = mk('span', 'skeleton h-9 w-32 rounded-full');
+        c1.setAttribute('aria-hidden', 'true');
+        c2.setAttribute('aria-hidden', 'true');
+        mapEl.quickNav.replaceChildren(c1, c2);
       }
 
-      function renderSummaryLoaded(totalSchools, totalCities) {
+      function renderSummaryState() {
         mapEl.summary.setAttribute('aria-busy', 'false');
+        const totalSchools = schoolsList.length;
+        const totalProvinces = provincesList.length;
         const pill = mk('span', 'inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-line bg-soft px-3.5 py-1.5 text-xs font-medium text-body');
         const dot = mk('span', 'size-2 shrink-0 rounded-full bg-brand');
         dot.setAttribute('aria-hidden', 'true');
-        const countText = totalSchools === 1
-          ? '1 sekolah terdaftar · Klik titik pada peta untuk melihat detail'
-          : `${totalSchools} sekolah terdaftar di ${totalCities} kota · Klik titik pada peta untuk melihat detail`;
-        pill.append(dot, document.createTextNode(countText));
+
+        if (zoomedProvince) {
+          const cCount = zoomedProvince.cities.length;
+          const sCount = zoomedProvince.schools.length;
+          pill.append(
+            dot,
+            document.createTextNode(`${zoomedProvince.province}: ${sCount} sekolah di ${cCount} kota · Pilih kota untuk melihat daftar sekolah`),
+          );
+          mapEl.caption.textContent = `Menampilkan kota di ${zoomedProvince.province}. Klik nama kota atau titik lokasi untuk membuka daftar sekolah di sidebar.`;
+        } else {
+          const text = totalProvinces === 1
+            ? `${totalSchools} sekolah terdaftar di ${totalProvinces} provinsi · Klik provinsi untuk memperbesar`
+            : `${totalSchools} sekolah terdaftar di ${totalProvinces} provinsi · Klik provinsi untuk memperbesar`;
+          pill.append(dot, document.createTextNode(text));
+          mapEl.caption.textContent = 'Setiap titik adalah daratan Indonesia. Titik hijau menandakan provinsi aktif — arahkan kursor atau klik untuk melihat persebaran kotanya.';
+        }
         mapEl.summary.replaceChildren(pill);
-        mapEl.caption.textContent = totalSchools === 1
-          ? 'Setiap titik adalah daratan Indonesia. Klik penanda untuk melihat profil SMK Wikrama Bogor.'
-          : `Setiap titik adalah daratan Indonesia. Terdapat ${totalSchools} sekolah aktif di ${totalCities} kota/kabupaten — klik pin untuk melihat profil lengkap.`;
       }
 
-      function showTooltip(cluster) {
-        mapEl.tooltip.replaceChildren();
-        if (cluster.schools.length === 1) {
-          const s = cluster.schools[0];
-          mapEl.tooltip.append(
-            mk('p', 'font-semibold leading-snug text-white', s.name),
-            mk('p', 'mt-0.5 text-[11px] text-white/75', [s.city, s.province].filter(Boolean).join(', ') || 'Klik untuk detail'),
-          );
-        } else {
-          mapEl.tooltip.append(
-            mk('p', 'font-semibold leading-snug text-white', `${cluster.city} (${cluster.schools.length} sekolah)`),
-            mk('p', 'mt-0.5 truncate text-[11px] text-white/75', cluster.schools.slice(0, 2).map((s) => s.name).join(', ') + (cluster.schools.length > 2 ? ', …' : '')),
-          );
-        }
+      function showTooltipAt(leftPct, topPct, titleText, subtitleText) {
+        mapEl.tooltip.replaceChildren(
+          mk('p', 'font-semibold leading-snug text-white', titleText),
+          mk('p', 'mt-0.5 text-[11px] text-white/75', subtitleText),
+        );
         mapEl.tooltip.hidden = false;
-        // Posisikan tooltip agar tetap di dalam kotak peta (otomatis balik arah di tepi kiri/kanan/atas).
-        const placeBelow = cluster.top < 24;
-        const alignRight = cluster.left > 76;
-        const alignLeft = cluster.left < 24;
-        mapEl.tooltip.style.left = `${cluster.left}%`;
-        mapEl.tooltip.style.top = placeBelow ? `calc(${cluster.top}% + 18px)` : `calc(${cluster.top}% - 18px)`;
+        const placeBelow = topPct < 24;
+        const alignRight = leftPct > 74;
+        const alignLeft = leftPct < 26;
+        mapEl.tooltip.style.left = `${leftPct}%`;
+        mapEl.tooltip.style.top = placeBelow ? `calc(${topPct}% + 22px)` : `calc(${topPct}% - 22px)`;
         const tx = alignRight ? '-100%' : alignLeft ? '0%' : '-50%';
         const ty = placeBelow ? '0%' : '-100%';
         mapEl.tooltip.style.transform = `translate(${tx}, ${ty})`;
@@ -1021,72 +1269,219 @@
         mapEl.tooltip.hidden = true;
       }
 
-      function syncPinPressedState() {
-        for (const btn of mapEl.pinsLayer.querySelectorAll('button[data-cluster-id]')) {
-          btn.setAttribute('aria-pressed', String(drawerOpen && btn.dataset.clusterId === activeClusterId));
+      function setHighlight(kind, id, active) {
+        for (const el of mapEl.pinsLayer.querySelectorAll(`[data-${kind}-id]`)) {
+          el.dataset.highlighted = String(active && el.dataset[`${kind}Id`] === id);
+        }
+        for (const chip of mapEl.quickNav.querySelectorAll(`[data-${kind}-id]`)) {
+          chip.dataset.highlighted = String(active && chip.dataset[`${kind}Id`] === id);
         }
       }
 
-      function renderPins() {
-        mapEl.pinsLayer.replaceChildren();
+      function syncPinPressedState() {
+        for (const btn of mapEl.pinsLayer.querySelectorAll('button[data-city-id]')) {
+          btn.setAttribute('aria-pressed', String(drawerOpen && btn.dataset.cityId === activeCityId));
+        }
+      }
 
-        for (const cluster of clusters) {
-          const isMulti = cluster.schools.length > 1;
-          const primarySchool = cluster.schools[0];
-          const pinColor = isMulti ? '#0f766e' : safeColor(primarySchool?.theme?.primary, '#0f766e');
+      function applyCamera(cam) {
+        currentCamera = cam;
+        mapEl.svgCamera.style.transform = `translate(${cam.tx.toFixed(2)}px, ${cam.ty.toFixed(2)}px) scale(${cam.scale.toFixed(4)})`;
+      }
 
-          const btn = mk('button', 'map-pin');
-          btn.type = 'button';
-          btn.dataset.clusterId = cluster.id;
-          btn.style.left = `${cluster.left.toFixed(2)}%`;
-          btn.style.top = `${cluster.top.toFixed(2)}%`;
-          btn.setAttribute('aria-pressed', 'false');
-          btn.setAttribute(
-            'aria-label',
-            isMulti
-              ? `${cluster.city}: ${cluster.schools.length} sekolah terdaftar. Klik untuk memilih sekolah.`
-              : `${primarySchool.name}, ${cluster.city}. Klik untuk melihat detail sekolah.`,
-          );
+      function renderQuickNav() {
+        mapEl.quickNav.setAttribute('aria-busy', 'false');
+        mapEl.quickNav.replaceChildren();
 
-          if (isMulti) {
-            const badge = mk('span', 'map-pin-dot h-6 min-w-6 px-1.5 text-[11px] font-bold text-white', String(cluster.schools.length));
-            badge.style.backgroundColor = pinColor;
-            badge.setAttribute('aria-hidden', 'true');
-            btn.append(badge);
-          } else {
-            const dot = mk('span', 'map-pin-dot size-3.5');
-            dot.style.backgroundColor = pinColor;
+        if (!zoomedProvince) {
+          for (const prov of provincesList) {
+            const chip = mk(
+              'button',
+              'inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink shadow-2xs transition hover:border-brand/50 hover:bg-soft data-[highlighted=true]:border-brand data-[highlighted=true]:bg-mint/40',
+            );
+            chip.type = 'button';
+            chip.dataset.provId = prov.id;
+            const dot = mk('span', 'size-2 rounded-full bg-brand');
             dot.setAttribute('aria-hidden', 'true');
-            btn.append(dot);
-          }
+            const count = mk('span', 'rounded-full bg-soft px-2 py-0.5 text-[11px] font-bold text-brand-dark', String(prov.schools.length));
+            chip.append(dot, mk('span', '', prov.province), count);
 
-          btn.addEventListener('mouseenter', () => showTooltip(cluster));
-          btn.addEventListener('focus', () => showTooltip(cluster));
-          btn.addEventListener('mouseleave', hideTooltip);
-          btn.addEventListener('blur', hideTooltip);
+            chip.addEventListener('mouseenter', () => {
+              setHighlight('prov', prov.id, true);
+              const pin = mapEl.pinsLayer.querySelector(`[data-prov-id="${CSS.escape(prov.id)}"]`);
+              if (pin) {
+                showTooltipAt(parseFloat(pin.style.left), parseFloat(pin.style.top), prov.province, `${prov.schools.length} sekolah · Klik untuk perbesar`);
+              }
+            });
+            chip.addEventListener('mouseleave', () => {
+              setHighlight('prov', prov.id, false);
+              hideTooltip();
+            });
+            chip.addEventListener('click', () => zoomIntoProvince(prov));
+            mapEl.quickNav.append(chip);
+          }
+          return;
+        }
+
+        for (const city of zoomedProvince.cities) {
+          const chip = mk(
+            'button',
+            'inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink shadow-2xs transition hover:border-brand/50 hover:bg-soft data-[highlighted=true]:border-brand data-[highlighted=true]:bg-mint/40',
+          );
+          chip.type = 'button';
+          chip.dataset.cityId = city.id;
+          const dot = mk('span', 'size-2 rounded-full bg-brand');
+          dot.setAttribute('aria-hidden', 'true');
+          const count = mk('span', 'rounded-full bg-soft px-2 py-0.5 text-[11px] font-semibold text-muted', `${city.schools.length} sekolah`);
+          chip.append(dot, mk('span', '', city.city), count);
+
+          chip.addEventListener('mouseenter', () => setHighlight('city', city.id, true));
+          chip.addEventListener('mouseleave', () => setHighlight('city', city.id, false));
+          chip.addEventListener('click', () => openCityDrawer(city, chip));
+          mapEl.quickNav.append(chip);
+        }
+      }
+
+      function renderProvincePins() {
+        hideTooltip();
+        mapEl.pinsLayer.replaceChildren();
+        const items = provincesList.map((prov) => {
+          const pt = svgToScreenPct(prov.svgX, prov.svgY, { scale: 1, tx: 0, ty: 0 });
+          return { prov, left: pt.left, top: pt.top };
+        });
+
+        items.forEach((item, idx) => {
+          const { prov, left, top } = item;
+          const btn = mk('button', 'map-prov-pin map-pin-enter');
+          btn.type = 'button';
+          btn.dataset.provId = prov.id;
+          // Titik dot tetap 100% tepat pada letak geografis asli provinsi di peta Indonesia.
+          btn.style.left = `${left.toFixed(2)}%`;
+          btn.style.top = `${top.toFixed(2)}%`;
+          btn.setAttribute('aria-label', `${prov.province}: ${prov.schools.length} sekolah terdaftar. Klik untuk memperbesar ke daftar kota.`);
+
+          const halo = mk('span', 'map-prov-halo');
+          halo.setAttribute('aria-hidden', 'true');
+          halo.append(mk('span', 'map-prov-dot'));
+
+          btn.append(halo);
+
+          const onEnter = () => {
+            setHighlight('prov', prov.id, true);
+            showTooltipAt(left, top, prov.province, `${prov.schools.length} sekolah di ${prov.cities.length} kota · Klik untuk perbesar`);
+          };
+          const onLeave = () => {
+            setHighlight('prov', prov.id, false);
+            hideTooltip();
+          };
+          btn.addEventListener('mouseenter', onEnter);
+          btn.addEventListener('focus', onEnter);
+          btn.addEventListener('mouseleave', onLeave);
+          btn.addEventListener('blur', onLeave);
           btn.addEventListener('click', () => {
             hideTooltip();
-            openClusterDrawer(cluster, btn);
+            zoomIntoProvince(prov);
           });
 
           mapEl.pinsLayer.append(btn);
-        }
+        });
+      }
+
+      function renderCityPins(prov) {
+        hideTooltip();
+        mapEl.pinsLayer.replaceChildren();
+        const items = prov.cities.map((city) => {
+          const pt = svgToScreenPct(city.svgX, city.svgY, currentCamera);
+          return { city, left: pt.left, top: pt.top };
+        });
+
+        items.forEach((item, idx) => {
+          const { city, left, top } = item;
+          const isMulti = city.schools.length > 1;
+          const btn = mk('button', 'map-city-pin map-pin-enter');
+          btn.type = 'button';
+          btn.dataset.cityId = city.id;
+          // Titik kota tetap tepat di koordinat geografis kota pada mode zoom.
+          btn.style.left = `${left.toFixed(2)}%`;
+          btn.style.top = `${top.toFixed(2)}%`;
+          btn.setAttribute('aria-pressed', 'false');
+          btn.setAttribute('aria-label', `${city.city}: ${city.schools.length} sekolah terdaftar. Klik untuk melihat daftar sekolah.`);
+
+          const halo = mk('span', `map-city-halo ${isMulti ? 'bg-brand/20 ring-1 ring-brand/30' : 'bg-brand/12'}`);
+          halo.setAttribute('aria-hidden', 'true');
+          halo.append(mk('span', 'map-city-dot'));
+
+          // Label nama kota + jumlah sekolah ditempatkan di arah paling lega tanpa menggeser titik kota.
+          const label = mk('span', 'map-city-label');
+          label.setAttribute('aria-hidden', 'true');
+          const labelDir = chooseCalloutDirection(idx, items, ['right', 'left', 'bottom', 'top']);
+          applyCalloutPosition(label, labelDir, 6);
+          label.append(
+            mk('span', 'block text-xs font-bold leading-tight', city.city),
+            mk('span', 'map-city-sub block text-[11px] font-medium leading-tight text-muted', `${city.schools.length} sekolah`),
+          );
+
+          btn.append(halo, label);
+
+          const onEnter = () => {
+            setHighlight('city', city.id, true);
+            const previewNames = city.schools.slice(0, 2).map((s) => s.name).join(', ') + (city.schools.length > 2 ? ', …' : '');
+            showTooltipAt(left, top, `${city.city} · ${city.schools.length} sekolah`, previewNames);
+          };
+          const onLeave = () => {
+            setHighlight('city', city.id, false);
+            hideTooltip();
+          };
+          btn.addEventListener('mouseenter', onEnter);
+          btn.addEventListener('focus', onEnter);
+          btn.addEventListener('mouseleave', onLeave);
+          btn.addEventListener('blur', onLeave);
+          btn.addEventListener('click', () => {
+            hideTooltip();
+            openCityDrawer(city, btn);
+          });
+
+          mapEl.pinsLayer.append(btn);
+        });
         syncPinPressedState();
       }
 
-      function renderCityPickerInDrawer(cluster) {
+      function zoomIntoProvince(prov) {
+        zoomedProvince = prov;
+        mapEl.stage.classList.add('border-line', 'bg-soft/40');
+        mapEl.zoomBar.hidden = false;
+        applyCamera(prov.camera);
+        renderCityPins(prov);
+        renderQuickNav();
+        renderSummaryState();
+      }
+
+      function resetToNationalView() {
+        if (drawerOpen) closeDrawer();
+        zoomedProvince = null;
+        mapEl.stage.classList.remove('border-line', 'bg-soft/40');
+        mapEl.zoomBar.hidden = true;
+        applyCamera({ scale: 1, tx: 0, ty: 0 });
+        renderProvincePins();
+        renderQuickNav();
+        renderSummaryState();
+      }
+
+      mapEl.zoomBack.addEventListener('click', resetToNationalView);
+
+      function renderCityListInDrawer(city) {
         mapEl.accent.style.backgroundColor = '#0f766e';
         mapEl.back.hidden = true;
         mapEl.avatar.style.backgroundColor = '#0f766e';
         mapEl.avatar.style.color = '#ffffff';
-        mapEl.avatar.textContent = String(cluster.schools.length);
-        mapEl.title.textContent = cluster.city;
-        mapEl.subtitle.textContent = `${cluster.province ? `${cluster.province} · ` : ''}${cluster.schools.length} sekolah terdaftar`;
+        mapEl.avatar.textContent = String(city.schools.length);
+        mapEl.title.textContent = city.city;
+        mapEl.subtitle.textContent = `${city.province ? `${city.province} · ` : ''}${city.schools.length} sekolah terdaftar`;
 
-        const intro = mk('p', 'text-sm leading-relaxed text-muted', `Pilih salah satu sekolah di ${cluster.city} untuk melihat profil lengkap dan informasi SPMB-nya.`);
+        const intro = mk('p', 'text-sm leading-relaxed text-muted', `Klik nama sekolah di ${city.city} di bawah ini untuk melihat profil lengkap dan informasi SPMB-nya.`);
         const list = mk('div', 'mt-4 space-y-3');
 
-        for (const s of cluster.schools) {
+        for (const s of city.schools) {
           const primary = safeColor(s.theme?.primary, '#0f766e');
           const onPrimary = safeColor(s.theme?.onPrimary, '#ffffff');
           const card = mk('button', 'flex w-full items-start gap-3.5 rounded-xl border border-line bg-white p-4 text-left transition hover:border-brand/50 hover:bg-soft');
@@ -1115,7 +1510,7 @@
           arrow.setAttribute('aria-hidden', 'true');
 
           card.append(badge, content, arrow);
-          card.addEventListener('click', () => renderSchoolDetailInDrawer(s, cluster));
+          card.addEventListener('click', () => renderSchoolDetailInDrawer(s, city));
           list.append(card);
         }
 
@@ -1125,7 +1520,7 @@
         mapEl.footer.replaceChildren();
       }
 
-      function renderSchoolDetailInDrawer(school, parentCluster) {
+      function renderSchoolDetailInDrawer(school, parentCity) {
         const primary = safeColor(school.theme?.primary, '#0f766e');
         const onPrimary = safeColor(school.theme?.onPrimary, '#ffffff');
 
@@ -1136,10 +1531,10 @@
         mapEl.title.textContent = school.name;
         mapEl.subtitle.textContent = [school.city, school.province].filter(Boolean).join(', ') || 'Sekolah Terdaftar Sigi';
 
-        if (parentCluster && parentCluster.schools.length > 1) {
+        if (parentCity) {
           mapEl.back.hidden = false;
-          mapEl.back.textContent = `← Semua sekolah di ${parentCluster.city}`;
-          mapEl.back.onclick = () => renderCityPickerInDrawer(parentCluster);
+          mapEl.back.textContent = `← Daftar sekolah di ${parentCity.city}`;
+          mapEl.back.onclick = () => renderCityListInDrawer(parentCity);
         } else {
           mapEl.back.hidden = true;
           mapEl.back.onclick = null;
@@ -1237,14 +1632,14 @@
         }
       }
 
-      function openClusterDrawer(cluster, triggerBtn) {
+      // Alur seragam: klik kota mana pun selalu membuka daftar sekolah di kota tersebut lebih dulu.
+      function openCityDrawer(city, triggerBtn) {
         clearTimeout(closeTimer);
-        activeClusterId = cluster.id;
+        activeCityId = city.id;
         activeTriggerBtn = triggerBtn || null;
         drawerOpen = true;
 
-        if (cluster.schools.length > 1) renderCityPickerInDrawer(cluster);
-        else renderSchoolDetailInDrawer(cluster.schools[0], cluster);
+        renderCityListInDrawer(city);
 
         mapEl.backdrop.hidden = false;
         mapEl.drawer.hidden = false;
@@ -1261,7 +1656,7 @@
       function closeDrawer() {
         if (!drawerOpen) return;
         drawerOpen = false;
-        activeClusterId = null;
+        activeCityId = null;
         syncPinPressedState();
 
         mapEl.backdrop.classList.add('opacity-0');
@@ -1284,7 +1679,10 @@
       mapEl.close.addEventListener('click', closeDrawer);
       mapEl.backdrop.addEventListener('click', closeDrawer);
       document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && drawerOpen) closeDrawer();
+        if (event.key === 'Escape') {
+          if (drawerOpen) closeDrawer();
+          else if (zoomedProvince) resetToNationalView();
+        }
       });
 
       function applySchoolsData(list) {
@@ -1303,9 +1701,12 @@
         } else {
           schoolsList = [WIKRAMA_FALLBACK, ...cleanList];
         }
-        clusters = groupSchoolsIntoClusters(schoolsList);
-        renderPins();
-        renderSummaryLoaded(schoolsList.length, clusters.length);
+        provincesList = buildProvinceTree(schoolsList);
+        zoomedProvince = null;
+        applyCamera({ scale: 1, tx: 0, ty: 0 });
+        renderProvincePins();
+        renderQuickNav();
+        renderSummaryState();
       }
 
       if (HAS_SERVER_HOST) {

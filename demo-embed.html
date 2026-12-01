@@ -39,8 +39,18 @@
         <p class="truncate text-xs text-slate-600">Halaman ini tidak memuat file sekolah/*.js — hanya 1 baris embed widget Sigi</p>
       </div>
       <div class="flex shrink-0 items-center gap-2">
-        <a href="login.html" class="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-800 hover:bg-slate-50">Masuk</a>
-        <a href="dashboard.html#/pasang" class="inline-flex min-h-10 items-center rounded-lg bg-teal-700 px-3.5 text-sm font-semibold text-white hover:bg-teal-800">Dashboard</a>
+        <span id="nav-auth-skeleton" hidden aria-busy="true" class="skeleton h-10 w-32 rounded-full">
+          <span class="sr-only">Memeriksa sesi akun...</span>
+        </span>
+        <div id="nav-auth-guest" class="flex items-center gap-2">
+          <a href="login.html" class="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-800 hover:bg-slate-50">Masuk</a>
+          <a href="dashboard.html#/pasang" class="inline-flex min-h-10 items-center rounded-lg bg-teal-700 px-3.5 text-sm font-semibold text-white hover:bg-teal-800">Dashboard</a>
+        </div>
+        <a id="nav-auth-user" href="dashboard.html#/info" hidden
+          class="inline-flex min-h-10 max-w-[13rem] items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1.5 pr-3.5 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+          <span id="nav-user-avatar" class="grid size-7 shrink-0 place-items-center rounded-full bg-teal-700 text-xs font-bold text-white" aria-hidden="true">S</span>
+          <span id="nav-user-name" class="truncate">Profil</span>
+        </a>
       </div>
     </div>
   </header>
@@ -106,6 +116,41 @@
       window.SigiWidget?.open();
     });
 
+    // Sembunyikan tombol Masuk di navbar jika sesi akun sudah aktif, tampilkan tombol profil saja.
+    (() => {
+      const hasServer = (location.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(location.hostname))
+        || (location.protocol === 'https:' && location.hostname.endsWith('.vercel.app'));
+      if (!hasServer) return;
+      const skel = document.getElementById('nav-auth-skeleton');
+      const guest = document.getElementById('nav-auth-guest');
+      const userBtn = document.getElementById('nav-auth-user');
+      const avatar = document.getElementById('nav-user-avatar');
+      const nameEl = document.getElementById('nav-user-name');
+      guest.hidden = true;
+      skel.hidden = false;
+      fetch('/api/auth/me', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          skel.hidden = true;
+          if (data?.authenticated && data.user) {
+            const label = data.school?.name || data.user.name || data.user.email || 'Profil';
+            avatar.textContent = (label.trim()[0] || 'P').toUpperCase();
+            nameEl.textContent = label;
+            userBtn.setAttribute('aria-label', `Buka profil ${label}`);
+            userBtn.hidden = false;
+            guest.hidden = true;
+            return;
+          }
+          userBtn.hidden = true;
+          guest.hidden = false;
+        })
+        .catch(() => {
+          skel.hidden = true;
+          userBtn.hidden = true;
+          guest.hidden = false;
+        });
+    })();
+
     window.addEventListener('sigi:ready', (event) => {
       const detail = event.detail || {};
       if (detail.ok) {
@@ -118,7 +163,7 @@
     // Pasang widget.js secara dinamis dengan atribut data-key persis seperti embed 1 baris di website sekolah.
     window.SigiConfig = { key: activeKey, api: apiOrigin };
     const script = document.createElement('script');
-    script.src = 'widget.js?v=20261127a';
+    script.src = 'widget.js?v=20261128c';
     script.dataset.key = activeKey;
     script.dataset.api = apiOrigin;
     script.defer = true;

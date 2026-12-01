@@ -417,24 +417,146 @@
     return null;
   }
 
-  // Proyeksi koordinat Indonesia (lat, lng) ke persentase (left%, top%) pada SVG peta titik 960x380.
-  // Dikalibrasi agar titik Bogor (-6.59, 106.79) tepat di (25.82%, 72.03%) dan seluruh pulau sejajar dengan grid titik.
-  function projectToMap(lat, lng) {
+  // Proyeksi koordinat Indonesia (lat, lng) ke koordinat SVG (x, y) pada viewBox 960x380.
+  // Dikalibrasi agar titik Bogor (-6.59, 106.79) tepat di (247.87, 273.71) atau (25.82%, 72.03%).
+  const SVG_W = 960;
+  const SVG_H = 380;
+
+  function projectToSvg(lat, lng) {
     const nLat = Number(lat);
     const nLng = Number(lng);
     if (!Number.isFinite(nLat) || !Number.isFinite(nLng)) return null;
     const scale = 20.509442;
-    const x = -1942.3313 + scale * nLng;
-    const y = 138.5568 - scale * nLat;
-    const left = Math.max(1.5, Math.min(98.5, (x / 960) * 100));
-    const top = Math.max(4, Math.min(96, (y / 380) * 100));
-    return { left, top };
+    const x = Math.max(14, Math.min(SVG_W - 14, -1942.3313 + scale * nLng));
+    const y = Math.max(14, Math.min(SVG_H - 14, 138.5568 - scale * nLat));
+    return { x, y };
+  }
+
+  function projectToMap(lat, lng) {
+    const pt = projectToSvg(lat, lng);
+    if (!pt) return null;
+    return {
+      left: (pt.x / SVG_W) * 100,
+      top: (pt.y / SVG_H) * 100,
+    };
+  }
+
+  // Koordinat titik geografis resmi tiap provinsi pada peta Indonesia (pusat daratan/ibu kota provinsi).
+  const PROVINCE_ANCHORS = {
+    'Aceh': [4.6951, 96.7494],
+    'Sumatera Utara': [2.6000, 99.0500],
+    'Sumatera Barat': [-0.7399, 100.4500],
+    'Riau': [0.5071, 101.4478],
+    'Kepulauan Riau': [0.9168, 104.4433],
+    'Jambi': [-1.6101, 103.2000],
+    'Sumatera Selatan': [-3.1500, 104.2500],
+    'Kepulauan Bangka Belitung': [-2.4000, 106.4000],
+    'Bengkulu': [-3.7928, 102.2608],
+    'Lampung': [-5.1000, 105.1500],
+    'DKI Jakarta': [-6.1862, 106.8341],
+    'Banten': [-6.3500, 106.1500],
+    'Jawa Barat': [-6.9175, 107.6191],
+    'Jawa Tengah': [-7.1500, 110.2000],
+    'DI Yogyakarta': [-7.8000, 110.3700],
+    'Jawa Timur': [-7.5500, 112.6500],
+    'Bali': [-8.4095, 115.1889],
+    'Nusa Tenggara Barat': [-8.6500, 117.3500],
+    'Nusa Tenggara Timur': [-9.6500, 123.6000],
+    'Kalimantan Barat': [0.0000, 110.3000],
+    'Kalimantan Tengah': [-1.8500, 113.7000],
+    'Kalimantan Selatan': [-3.0500, 115.3000],
+    'Kalimantan Timur': [0.1500, 116.8000],
+    'Kalimantan Utara': [3.1000, 116.9000],
+    'Sulawesi Utara': [1.2500, 124.8400],
+    'Gorontalo': [0.6500, 122.7000],
+    'Sulawesi Tengah': [-1.1500, 120.8000],
+    'Sulawesi Barat': [-2.6800, 119.0500],
+    'Sulawesi Selatan': [-4.3500, 119.9500],
+    'Sulawesi Tenggara': [-4.1500, 122.1500],
+    'Maluku': [-3.5000, 128.5000],
+    'Maluku Utara': [0.8000, 127.6000],
+    'Papua': [-2.4000, 139.5000],
+    'Papua Barat': [-1.8000, 133.5000],
+    'Papua Barat Daya': [-0.9500, 131.3500],
+    'Papua Tengah': [-3.8000, 136.3000],
+    'Papua Pegunungan': [-4.1000, 139.0000],
+    'Papua Selatan': [-7.3000, 140.0000],
+  };
+
+  function getProvinceAnchor(provinceName) {
+    const cleanProv = normalizeText(provinceName);
+    const prov = PROVINCES.find((p) => normalizeText(p.name) === cleanProv);
+    const canonicalName = prov ? prov.name : provinceName;
+    const explicit = PROVINCE_ANCHORS[canonicalName];
+    if (explicit) return projectToSvg(explicit[0], explicit[1]);
+    if (prov && prov.cities.length > 0) {
+      let sumLat = 0, sumLng = 0;
+      for (const c of prov.cities) {
+        sumLat += c.lat;
+        sumLng += c.lng;
+      }
+      return projectToSvg(sumLat / prov.cities.length, sumLng / prov.cities.length);
+    }
+    return null;
+  }
+
+  // Hitung kamera zoom (tx, ty, scale) untuk suatu provinsi agar pas di kanvas 960x380.
+  function getProvinceCamera(provinceName, extraPoints = []) {
+    const cleanProv = normalizeText(provinceName);
+    const prov = PROVINCES.find((p) => normalizeText(p.name) === cleanProv);
+    const anchor = getProvinceAnchor(provinceName);
+    const basePts = (prov ? prov.cities : [])
+      .map((c) => projectToSvg(c.lat, c.lng))
+      .filter(Boolean);
+    const schoolPts = (extraPoints || [])
+      .map((p) => projectToSvg(p.lat ?? p.latitude, p.lng ?? p.longitude))
+      .filter(Boolean);
+
+    const allPts = [...basePts, ...schoolPts];
+    if (allPts.length === 0) return { scale: 1, tx: 0, ty: 0, cx: SVG_W / 2, cy: SVG_H / 2 };
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const pt of allPts) {
+      if (pt.x < minX) minX = pt.x;
+      if (pt.x > maxX) maxX = pt.x;
+      if (pt.y < minY) minY = pt.y;
+      if (pt.y > maxY) maxY = pt.y;
+    }
+
+    const focusPts = schoolPts.length > 0 ? schoolPts : allPts;
+    let sumX = 0, sumY = 0;
+    for (const pt of focusPts) {
+      sumX += pt.x;
+      sumY += pt.y;
+    }
+    const avgSchoolX = sumX / focusPts.length;
+    const avgSchoolY = sumY / focusPts.length;
+    const boxCenterX = anchor ? anchor.x : (minX + maxX) / 2;
+    const boxCenterY = anchor ? anchor.y : (minY + maxY) / 2;
+    const cx = schoolPts.length > 0 ? (avgSchoolX * 0.65 + boxCenterX * 0.35) : boxCenterX;
+    const cy = schoolPts.length > 0 ? (avgSchoolY * 0.65 + boxCenterY * 0.35) : boxCenterY;
+
+    const spanX = Math.max(46, (maxX - minX) + 52);
+    const spanY = Math.max(34, (maxY - minY) + 42);
+    const rawScale = Math.min((SVG_W * 0.72) / spanX, (SVG_H * 0.68) / spanY);
+    const scale = Math.max(2.6, Math.min(5.6, rawScale));
+
+    const rawTx = (SVG_W / 2) - cx * scale;
+    const rawTy = (SVG_H / 2) - cy * scale;
+    const tx = Math.max(SVG_W - SVG_W * scale, Math.min(0, rawTx));
+    const ty = Math.max(SVG_H - SVG_H * scale, Math.min(0, rawTy));
+    return { scale, tx, ty, cx: anchor ? anchor.x : boxCenterX, cy: anchor ? anchor.y : boxCenterY };
   }
 
   root.SIGI_LOCATIONS = {
     LEVELS,
     PROVINCES,
+    SVG_W,
+    SVG_H,
     findCity,
+    projectToSvg,
     projectToMap,
+    getProvinceAnchor,
+    getProvinceCamera,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -588,6 +588,8 @@ Oh iya, jurusan IT biasanya cepat penuh, jadi lebih aman daftar di gelombang awa
   <template id="icon-ok"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></template>
   <template id="icon-file"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></template>
   <template id="icon-alert"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></template>
+  <template id="icon-message-loading"><svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="4" cy="12" r="2" fill="currentColor"><animate id="spinner_pg_qFRN" begin="0;spinner_pg_OcgL.end+0.25s" attributeName="cy" calcMode="spline" dur="0.6s" values="12;6;12" keySplines=".33,.66,.66,1;.33,0,.66,.33"/></circle><circle cx="12" cy="12" r="2" fill="currentColor"><animate begin="spinner_pg_qFRN.begin+0.1s" attributeName="cy" calcMode="spline" dur="0.6s" values="12;6;12" keySplines=".33,.66,.66,1;.33,0,.66,.33"/></circle><circle cx="20" cy="12" r="2" fill="currentColor"><animate id="spinner_pg_OcgL" begin="spinner_pg_qFRN.begin+0.2s" attributeName="cy" calcMode="spline" dur="0.6s" values="12;6;12" keySplines=".33,.66,.66,1;.33,0,.66,.33"/></circle></svg></template>
+  <template id="icon-message-loading-static"><svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="4" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="20" cy="12" r="2" fill="currentColor"/></svg></template>
 
   <script>
 'use strict';
@@ -1425,15 +1427,11 @@ function createEmptyState() {
 }
 
 function createLoading() {
-  const bubble = make('div', 'bubble bubble-agent w-full max-w-sm space-y-2.5 py-3.5');
+  const bubble = make('div', 'bubble bubble-agent inline-flex items-center justify-center py-3');
   bubble.setAttribute('aria-busy', 'true');
   bubble.setAttribute('role', 'status');
-  for (const width of ['w-[94%]', 'w-[80%]', 'w-[56%]']) {
-    const line = make('span', `skeleton h-3 ${width}`);
-    line.setAttribute('aria-hidden', 'true');
-    bubble.append(line);
-  }
-  bubble.append(make('span', 'sr-only', 'Asisten Wikrama sedang menulis jawaban...'));
+  const svg = icon(prefersReducedMotion() ? 'message-loading-static' : 'message-loading', 'size-6 text-navy');
+  bubble.append(svg, make('span', 'sr-only', 'Asisten Wikrama sedang menulis jawaban...'));
   const wrapper = make('div', 'flex items-start gap-3');
   wrapper.append(createAvatar(), bubble);
   return wrapper;
