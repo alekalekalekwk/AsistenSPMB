@@ -127,6 +127,52 @@
       .map-pin-enter {
         animation: sigi-pin-pop 0.28s cubic-bezier(0.22, 1.15, 0.36, 1) both;
       }
+
+      /* Price Card Animations */
+      .price-card-enter {
+        animation: price-card-slide-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .price-card-enter:nth-child(1) { animation-delay: 0.1s; }
+      .price-card-enter:nth-child(2) { animation-delay: 0.2s; }
+      .price-card-enter:nth-child(3) { animation-delay: 0.3s; }
+      
+      @keyframes price-card-slide-up {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      
+      .price-pulse {
+        animation: price-pulse-effect 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      
+      @keyframes price-pulse-effect {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+      }
+      
+      /* Smooth fade transitions for price displays */
+      .price-display-monthly,
+      .price-display-yearly {
+        transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        opacity: 1;
+      }
+      
+      .price-display-monthly.hidden,
+      .price-display-yearly.hidden {
+        display: none;
+        opacity: 0;
+      }
+      
+      .price-display-monthly.hiding,
+      .price-display-yearly.hiding {
+        opacity: 0;
+      }
     }
     @keyframes sigi-shimmer {
       0% { background-position: 200% 0; }
@@ -785,14 +831,54 @@
     <section id="harga" aria-labelledby="harga-title" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-32">
       <h2 id="harga-title" class="h2 text-center">Pilih paket untuk sekolah Anda.</h2>
       <p class="mx-auto mt-4 max-w-xl text-center text-muted">Harga per sekolah per bulan, dibayar tahunan.</p>
-      <div class="mt-12 grid items-stretch gap-6 lg:grid-cols-3">
-        <article class="relative flex flex-col rounded-xl border border-line bg-white p-6 sm:p-8">
+      
+      <!-- Toggle Monthly/Annual -->
+      <div class="mt-8 flex flex-col items-center gap-3">
+        <div class="inline-flex items-center gap-3 rounded-full border border-line bg-soft p-1">
+          <button type="button" data-period="monthly" class="price-toggle-btn rounded-full px-4 py-2 text-sm font-semibold transition-all duration-300 data-[active=true]:bg-white data-[active=true]:text-ink data-[active=true]:shadow-sm data-[active=false]:text-muted" data-active="true">
+            Bulanan
+          </button>
+          <button type="button" data-period="yearly" class="price-toggle-btn rounded-full px-4 py-2 text-sm font-semibold transition-all duration-300 data-[active=true]:bg-white data-[active=true]:text-ink data-[active=true]:shadow-sm data-[active=false]:text-muted" data-active="false">
+            Tahunan <span class="ml-1 rounded-full bg-lime px-2 py-0.5 text-xs font-bold text-deep">Hemat 20%</span>
+          </button>
+        </div>
+        <p id="savings-info" class="text-sm font-medium text-brand-dark opacity-0 transition-opacity duration-300">
+          🎉 Hemat hingga Rp1.680.000 per tahun dengan paket tahunan!
+        </p>
+      </div>
+
+      <div id="pricing-cards-container" class="mt-12 grid items-stretch gap-6 lg:grid-cols-3">
+        <article class="price-card-enter relative flex flex-col rounded-xl border border-line bg-white p-6 transition-all duration-500 hover:shadow-lg hover:-translate-y-1 sm:p-8" data-price-card="dasar">
           <h3 class="text-lg font-bold text-ink">Paket Dasar</h3>
-          <p class="mt-4 flex items-baseline gap-2">
-            <span class="text-4xl font-extrabold tracking-tight text-ink">Rp500rb</span>
-            <span class="text-muted">/bulan</span>
-          </p>
-          <p class="mt-1 text-sm text-muted">Dibayar tahunan <strong class="text-ink">Rp6.000.000</strong>.</p>
+          <div class="mt-4">
+            <!-- Monthly Display -->
+            <div class="price-display-monthly">
+              <p class="flex items-baseline gap-2">
+                <span class="price-amount text-4xl font-extrabold tracking-tight text-ink tabular-nums" data-monthly="500000" data-yearly="400000">Rp500.000</span>
+                <span class="text-muted">/bulan</span>
+              </p>
+              <p class="mt-1 text-sm text-muted">
+                Dibayar tahunan <strong class="price-total text-ink" data-monthly-total="6000000" data-yearly-total="4800000">Rp6.000.000</strong>
+              </p>
+            </div>
+            <!-- Yearly Display -->
+            <div class="price-display-yearly hidden">
+              <p class="flex items-baseline gap-2">
+                <span class="price-yearly-total text-4xl font-extrabold tracking-tight text-ink tabular-nums" data-monthly-total="6000000" data-yearly-total="4800000">Rp4.800.000</span>
+                <span class="text-muted">/tahun</span>
+              </p>
+              <p class="mt-2 text-sm">
+                <span class="text-muted line-through">Rp500.000/bulan</span>
+                <span class="mx-1.5 text-muted">→</span>
+                <span class="font-semibold text-brand-dark">Rp400.000/bulan</span>
+              </p>
+              <p class="mt-1">
+                <span class="inline-flex items-center rounded-full bg-lime px-2 py-0.5 text-xs font-bold text-deep">
+                  Hemat Rp1.200.000
+                </span>
+              </p>
+            </div>
+          </div>
           <p class="mt-6 text-sm font-semibold text-ink">Yang didapat:</p>
           <ul class="mt-2 flex-1 divide-y divide-line border-y border-line text-[15px]">
             <li class="py-2.5">Chatbot SPMB untuk satu sekolah</li>
@@ -806,13 +892,37 @@
           <!-- Placeholder: pendaftaran online belum ada, tombol ini belum melakukan apa-apa. -->
           <button type="button" class="btn btn-line mt-8" data-paket="dasar">Pilih Dasar</button>
         </article>
-        <article class="relative flex flex-col rounded-xl border border-line bg-white p-6 sm:p-8">
+        <article class="price-card-enter relative flex flex-col rounded-xl border border-line bg-white p-6 sm:p-8" data-price-card="suara">
           <h3 class="text-lg font-bold text-ink">Paket Suara</h3>
-          <p class="mt-4 flex items-baseline gap-2">
-            <span class="text-4xl font-extrabold tracking-tight text-ink">Rp650rb</span>
-            <span class="text-muted">/bulan</span>
-          </p>
-          <p class="mt-1 text-sm text-muted">Dibayar tahunan <strong class="text-ink">Rp7.800.000</strong>.</p>
+          <div class="mt-4">
+            <!-- Monthly Display -->
+            <div class="price-display-monthly">
+              <p class="flex items-baseline gap-2">
+                <span class="price-amount text-4xl font-extrabold tracking-tight text-ink tabular-nums" data-monthly="650000" data-yearly="520000">Rp650.000</span>
+                <span class="text-muted">/bulan</span>
+              </p>
+              <p class="mt-1 text-sm text-muted">
+                Dibayar tahunan <strong class="price-total text-ink" data-monthly-total="7800000" data-yearly-total="6240000">Rp7.800.000</strong>
+              </p>
+            </div>
+            <!-- Yearly Display -->
+            <div class="price-display-yearly hidden">
+              <p class="flex items-baseline gap-2">
+                <span class="price-yearly-total text-4xl font-extrabold tracking-tight text-ink tabular-nums" data-monthly-total="7800000" data-yearly-total="6240000">Rp6.240.000</span>
+                <span class="text-muted">/tahun</span>
+              </p>
+              <p class="mt-2 text-sm">
+                <span class="text-muted line-through">Rp650.000/bulan</span>
+                <span class="mx-1.5 text-muted">→</span>
+                <span class="font-semibold text-brand-dark">Rp520.000/bulan</span>
+              </p>
+              <p class="mt-1">
+                <span class="inline-flex items-center rounded-full bg-lime px-2 py-0.5 text-xs font-bold text-deep">
+                  Hemat Rp1.560.000
+                </span>
+              </p>
+            </div>
+          </div>
           <p class="mt-6 text-sm font-semibold text-ink">Semua di Paket Dasar, ditambah:</p>
           <ul class="mt-2 flex-1 divide-y divide-line border-y border-line text-[15px]">
             <li class="py-2.5">Tombol mic: calon murid bertanya lewat suara</li>
@@ -824,14 +934,38 @@
           <!-- Placeholder: pendaftaran online belum ada, tombol ini belum melakukan apa-apa. -->
           <button type="button" class="btn btn-line mt-8" data-paket="suara">Pilih Suara</button>
         </article>
-        <article class="relative flex flex-col rounded-xl border-2 border-brand bg-white p-6 sm:p-8">
+        <article class="price-card-enter relative flex flex-col rounded-xl border-2 border-brand bg-white p-6 sm:p-8" data-price-card="lengkap">
           <p class="absolute -top-3 left-6 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white">Rekomendasi</p>
           <h3 class="text-lg font-bold text-ink">Paket Lengkap</h3>
-          <p class="mt-4 flex items-baseline gap-2">
-            <span class="text-4xl font-extrabold tracking-tight text-ink">Rp700rb</span>
-            <span class="text-muted">/bulan</span>
-          </p>
-          <p class="mt-1 text-sm text-muted">Dibayar tahunan <strong class="text-ink">Rp8.400.000</strong>.</p>
+          <div class="mt-4">
+            <!-- Monthly Display -->
+            <div class="price-display-monthly">
+              <p class="flex items-baseline gap-2">
+                <span class="price-amount text-4xl font-extrabold tracking-tight text-ink tabular-nums" data-monthly="700000" data-yearly="560000">Rp700.000</span>
+                <span class="text-muted">/bulan</span>
+              </p>
+              <p class="mt-1 text-sm text-muted">
+                Dibayar tahunan <strong class="price-total text-ink" data-monthly-total="8400000" data-yearly-total="6720000">Rp8.400.000</strong>
+              </p>
+            </div>
+            <!-- Yearly Display -->
+            <div class="price-display-yearly hidden">
+              <p class="flex items-baseline gap-2">
+                <span class="price-yearly-total text-4xl font-extrabold tracking-tight text-ink tabular-nums" data-monthly-total="8400000" data-yearly-total="6720000">Rp6.720.000</span>
+                <span class="text-muted">/tahun</span>
+              </p>
+              <p class="mt-2 text-sm">
+                <span class="text-muted line-through">Rp700.000/bulan</span>
+                <span class="mx-1.5 text-muted">→</span>
+                <span class="font-semibold text-brand-dark">Rp560.000/bulan</span>
+              </p>
+              <p class="mt-1">
+                <span class="inline-flex items-center rounded-full bg-lime px-2 py-0.5 text-xs font-bold text-deep">
+                  Hemat Rp1.680.000
+                </span>
+              </p>
+            </div>
+          </div>
           <p class="mt-6 text-sm font-semibold text-ink">Semua di Paket Suara, ditambah:</p>
           <ul class="mt-2 flex-1 divide-y divide-line border-y border-line text-[15px]">
             <li class="py-2.5">Telepon Sigi: ngobrol dua arah, Sigi menjawab dengan suara</li>
@@ -844,7 +978,7 @@
           <button type="button" class="btn btn-primary mt-8" data-paket="lengkap">Pilih Lengkap</button>
         </article>
       </div>
-      <p class="mt-8 text-center text-muted">Cuma tambah <strong class="text-ink">Rp50 ribu</strong> dari Paket Suara untuk Telepon Sigi dan mode kios.</p>
+      <p class="mt-8 text-center text-muted">Pilih paket tahunan dan hemat <strong class="text-ink">20%</strong> — cuma tambah <strong class="text-ink">Rp40 ribu/bulan</strong> dari Paket Suara untuk Telepon Sigi dan mode kios.</p>
       <div class="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
         <a href="demo-wikrama.html" class="btn btn-line">Coba demo dulu</a>
         <a id="cta-whatsapp" hidden target="_blank" rel="noopener" class="btn btn-line">Hubungi kami di WhatsApp</a>
@@ -1767,6 +1901,246 @@
       } else {
         applySchoolsData([WIKRAMA_FALLBACK]);
       }
+    })();
+  </script>
+
+  <!-- Price Animation System -->
+  <script>
+    (() => {
+      // Smooth number animation with easing
+      function animateNumber(element, from, to, duration = 1200) {
+        const startTime = performance.now();
+        const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+        
+        function update(currentTime) {
+          const elapsed = currentTime - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const eased = easeOutCubic(progress);
+          const current = Math.round(from + (to - from) * eased);
+          
+          // Format number with thousand separators
+          element.textContent = 'Rp' + current.toLocaleString('id-ID');
+          
+          if (progress < 1) {
+            requestAnimationFrame(update);
+          }
+        }
+        
+        requestAnimationFrame(update);
+      }
+
+      // Confetti particle system
+      function createConfetti(container) {
+        const canvas = document.createElement('canvas');
+        canvas.style.position = 'fixed';
+        canvas.style.top = '0';
+        canvas.style.left = '0';
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        canvas.style.pointerEvents = 'none';
+        canvas.style.zIndex = '9999';
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        document.body.appendChild(canvas);
+        
+        const ctx = canvas.getContext('2d');
+        const particles = [];
+        const colors = ['#0f766e', '#bef264', '#ccfbf1', '#e3ce0f', '#001e42'];
+        const particleCount = 50;
+        
+        for (let i = 0; i < particleCount; i++) {
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: -20,
+            vx: (Math.random() - 0.5) * 4,
+            vy: Math.random() * 3 + 2,
+            rotation: Math.random() * 360,
+            rotationSpeed: (Math.random() - 0.5) * 10,
+            size: Math.random() * 8 + 4,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            opacity: 1
+          });
+        }
+        
+        function animate() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          let activeParticles = 0;
+          
+          particles.forEach(p => {
+            if (p.y < canvas.height + 20) {
+              activeParticles++;
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vy += 0.1; // gravity
+              p.rotation += p.rotationSpeed;
+              p.opacity = Math.max(0, 1 - (p.y / canvas.height) * 0.5);
+              
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rotation * Math.PI / 180);
+              ctx.globalAlpha = p.opacity;
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+              ctx.restore();
+            }
+          });
+          
+          if (activeParticles > 0) {
+            requestAnimationFrame(animate);
+          } else {
+            canvas.remove();
+          }
+        }
+        
+        animate();
+      }
+
+      // Intersection Observer for card entrance animations
+      const cardObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.style.opacity = '1';
+            entry.target.style.transform = 'translateY(0)';
+          }
+        });
+      }, { threshold: 0.1 });
+
+      // Initialize pricing system
+      let currentPeriod = 'monthly';
+      const toggleButtons = document.querySelectorAll('.price-toggle-btn');
+      const priceCards = document.querySelectorAll('[data-price-card]');
+      const savingsInfo = document.getElementById('savings-info');
+
+      function updatePrices(period, withAnimation = true) {
+        currentPeriod = period;
+        
+        // Update toggle buttons
+        toggleButtons.forEach(btn => {
+          btn.dataset.active = btn.dataset.period === period;
+        });
+        
+        // Show/hide savings info
+        if (savingsInfo) {
+          if (period === 'yearly') {
+            savingsInfo.style.opacity = '1';
+          } else {
+            savingsInfo.style.opacity = '0';
+          }
+        }
+        
+        // Show confetti when switching to yearly
+        if (period === 'yearly' && withAnimation) {
+          createConfetti();
+        }
+        
+        // Update all price displays with smooth crossfade
+        priceCards.forEach(card => {
+          const monthlyDisplay = card.querySelector('.price-display-monthly');
+          const yearlyDisplay = card.querySelector('.price-display-yearly');
+          
+          if (!monthlyDisplay || !yearlyDisplay) return;
+          
+          if (withAnimation) {
+            if (period === 'monthly') {
+              // Crossfade: yearly → monthly
+              yearlyDisplay.classList.add('hiding');
+              monthlyDisplay.classList.remove('hidden');
+              monthlyDisplay.style.opacity = '0';
+              
+              // Force reflow
+              void monthlyDisplay.offsetWidth;
+              
+              // Start fade in monthly
+              monthlyDisplay.style.opacity = '1';
+              
+              // Hide yearly after fade completes
+              setTimeout(() => {
+                yearlyDisplay.classList.add('hidden');
+                yearlyDisplay.classList.remove('hiding');
+              }, 500);
+              
+              // Animate the monthly price number
+              setTimeout(() => {
+                const monthlyPriceEl = monthlyDisplay.querySelector('.price-amount');
+                const monthlyTotalEl = monthlyDisplay.querySelector('.price-total');
+                
+                if (monthlyPriceEl) {
+                  const targetPrice = parseInt(monthlyPriceEl.dataset.monthly);
+                  const startPrice = Math.round(targetPrice * 0.75);
+                  animateNumber(monthlyPriceEl, startPrice, targetPrice, 1200);
+                }
+                
+                if (monthlyTotalEl) {
+                  const targetTotal = parseInt(monthlyTotalEl.dataset.monthlyTotal);
+                  const startTotal = Math.round(targetTotal * 0.75);
+                  animateNumber(monthlyTotalEl, startTotal, targetTotal, 1200);
+                }
+              }, 50);
+              
+            } else {
+              // Crossfade: monthly → yearly
+              monthlyDisplay.classList.add('hiding');
+              yearlyDisplay.classList.remove('hidden');
+              yearlyDisplay.style.opacity = '0';
+              
+              // Force reflow
+              void yearlyDisplay.offsetWidth;
+              
+              // Start fade in yearly
+              yearlyDisplay.style.opacity = '1';
+              
+              // Add pulse effect to card
+              card.classList.add('price-pulse');
+              setTimeout(() => card.classList.remove('price-pulse'), 400);
+              
+              // Hide monthly after fade completes
+              setTimeout(() => {
+                monthlyDisplay.classList.add('hidden');
+                monthlyDisplay.classList.remove('hiding');
+              }, 500);
+              
+              // Animate the yearly total number - start early for smooth feel
+              setTimeout(() => {
+                const yearlyTotalEl = yearlyDisplay.querySelector('.price-yearly-total');
+                if (yearlyTotalEl) {
+                  const targetTotal = parseInt(yearlyTotalEl.dataset.yearlyTotal);
+                  const startTotal = Math.round(targetTotal * 0.75); // Start from 75% for more visible counting
+                  animateNumber(yearlyTotalEl, startTotal, targetTotal, 1200); // 1.2 seconds for number animation
+                }
+              }, 50);
+            }
+          } else {
+            // No animation (initial load)
+            if (period === 'monthly') {
+              monthlyDisplay.classList.remove('hidden');
+              monthlyDisplay.style.opacity = '1';
+              yearlyDisplay.classList.add('hidden');
+            } else {
+              monthlyDisplay.classList.add('hidden');
+              yearlyDisplay.classList.remove('hidden');
+              yearlyDisplay.style.opacity = '1';
+            }
+          }
+        });
+      }
+
+      // Setup toggle event listeners
+      toggleButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const period = btn.dataset.period;
+          if (period !== currentPeriod) {
+            updatePrices(period, true);
+          }
+        });
+      });
+
+      // Observe cards for entrance animation
+      priceCards.forEach(card => {
+        cardObserver.observe(card);
+      });
+
+      // Initialize with monthly prices (no animation on load)
+      updatePrices('monthly', false);
     })();
   </script>
 
