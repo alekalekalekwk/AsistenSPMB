@@ -95,7 +95,7 @@ Pengecualian yang disengaja: contoh percakapan di hero `index.html` memakai warn
 Bagian ini paling penting untuk demo investor. Klaim yang tidak benar merusak kepercayaan lebih cepat daripada tampilan yang kurang rapi.
 - Setiap fitur yang diklaim di `index.html` benar-benar ada di kode. Tandai klaim yang belum ada, misalnya dashboard, integrasi WhatsApp, atau statistik pemakaian.
 - Tidak ada angka, testimoni, atau logo klien karangan.
-- Harga sama di semua tempat: Rp300 ribu/bulan per sekolah, dibayar Rp3.600.000 per tahun.
+- Harga sama di semua tempat: tiga paket per sekolah, dibayar tahunan. Dasar Rp500 ribu/bulan (Rp6.000.000/tahun), Suara Rp650 ribu/bulan (Rp7.800.000/tahun), Lengkap Rp700 ribu/bulan (Rp8.400.000/tahun). Tombol "Pilih paket" masih placeholder.
 - Halaman sekolah demo berlabel jelas "halaman demo … bukan situs resmi", dan contoh percakapan statis diberi keterangan "contoh".
 - Data sekolah di `demo-wikrama.html` dan `sekolah/wikrama.js` sesuai `konteks-wikrama.txt`.
 

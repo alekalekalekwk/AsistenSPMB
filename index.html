@@ -236,7 +236,7 @@
             <a href="login.html#daftar" class="btn btn-primary">Daftarkan sekolah</a>
             <a href="demo-wikrama.html" class="btn btn-light">Coba demo SMK Wikrama</a>
           </div>
-          <p class="mt-4 text-sm text-muted [text-shadow:0_0_14px_#fff,0_0_6px_#fff,0_0_2px_#fff]">Rp300 ribu per bulan per sekolah, dibayar tahunan.</p>
+          <p class="mt-4 text-sm text-muted [text-shadow:0_0_14px_#fff,0_0_6px_#fff,0_0_2px_#fff]">Mulai Rp500 ribu per bulan per sekolah, dibayar tahunan.</p>
         </div>
 
         <!-- Maskot Sigi: kijang (Bogor) melambai sekali saat halaman dibuka, dan lagi saat disentuh/dilewati kursor. -->
@@ -781,30 +781,70 @@
       </div>
     </section>
 
-    <!-- Harga: satu paket, jadi satu kartu. Isinya daftar biasa, tanpa centang di setiap baris. -->
+    <!-- Harga: tiga paket. Paket Suara sengaja dekat harganya dengan Lengkap, supaya selisih Rp50 ribu untuk Telepon Sigi terasa kecil. -->
     <section id="harga" aria-labelledby="harga-title" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-32">
-      <h2 id="harga-title" class="h2 text-center">Satu harga untuk satu sekolah.</h2>
-      <div class="mx-auto mt-10 max-w-md rounded-xl border border-line bg-white p-8 sm:p-10">
-        <h3 class="text-lg font-bold text-ink">Paket Sekolah</h3>
-        <p class="mt-6 flex items-baseline gap-2">
-          <span class="text-5xl font-extrabold tracking-tight text-ink">Rp300rb</span>
-          <span class="text-muted">/bulan</span>
-        </p>
-        <p class="mt-2 text-muted">Per sekolah, dibayar tahunan <strong class="text-ink">Rp3.600.000</strong>.</p>
-        <ul class="mt-8 divide-y divide-line border-y border-line">
-          <li class="py-2.5">Chatbot SPMB untuk satu sekolah</li>
-          <li class="py-2.5">Jawaban dari info sekolah, teks dan PDF</li>
-          <li class="py-2.5">Dashboard untuk mengedit info sekolah</li>
-          <li class="py-2.5">Widget siap tempel di website sekolah</li>
-          <li class="py-2.5">Nama dan warna sesuai identitas sekolah</li>
-          <li class="py-2.5">Daftar calon pendaftar dan ringkasan percakapan</li>
-          <li class="py-2.5">Bantuan pemasangan</li>
-        </ul>
-        <div class="mt-8 flex flex-col gap-3">
-          <a href="demo-wikrama.html" class="btn btn-primary">Coba demo dulu</a>
-          <a id="cta-whatsapp" hidden target="_blank" rel="noopener" class="btn btn-line">Hubungi kami di WhatsApp</a>
-        </div>
+      <h2 id="harga-title" class="h2 text-center">Pilih paket untuk sekolah Anda.</h2>
+      <p class="mx-auto mt-4 max-w-xl text-center text-muted">Harga per sekolah per bulan, dibayar tahunan.</p>
+      <div class="mt-12 grid items-stretch gap-6 lg:grid-cols-3">
+        <article class="relative flex flex-col rounded-xl border border-line bg-white p-6 sm:p-8">
+          <h3 class="text-lg font-bold text-ink">Paket Dasar</h3>
+          <p class="mt-4 flex items-baseline gap-2">
+            <span class="text-4xl font-extrabold tracking-tight text-ink">Rp500rb</span>
+            <span class="text-muted">/bulan</span>
+          </p>
+          <p class="mt-1 text-sm text-muted">Dibayar tahunan <strong class="text-ink">Rp6.000.000</strong>.</p>
+          <p class="mt-6 text-sm font-semibold text-ink">Yang didapat:</p>
+          <ul class="mt-2 flex-1 divide-y divide-line border-y border-line text-[15px]">
+            <li class="py-2.5">Chatbot SPMB untuk satu sekolah</li>
+            <li class="py-2.5">Jawaban dari info sekolah, teks dan PDF</li>
+            <li class="py-2.5">Dashboard untuk mengedit info sekolah</li>
+            <li class="py-2.5">Widget siap tempel di website sekolah</li>
+            <li class="py-2.5">Nama dan warna sesuai identitas sekolah</li>
+            <li class="py-2.5">Daftar calon pendaftar dan ringkasan percakapan</li>
+            <li class="py-2.5">Bantuan pemasangan</li>
+          </ul>
+          <!-- Placeholder: pendaftaran online belum ada, tombol ini belum melakukan apa-apa. -->
+          <button type="button" class="btn btn-line mt-8" data-paket="dasar">Pilih Dasar</button>
+        </article>
+        <article class="relative flex flex-col rounded-xl border border-line bg-white p-6 sm:p-8">
+          <h3 class="text-lg font-bold text-ink">Paket Suara</h3>
+          <p class="mt-4 flex items-baseline gap-2">
+            <span class="text-4xl font-extrabold tracking-tight text-ink">Rp650rb</span>
+            <span class="text-muted">/bulan</span>
+          </p>
+          <p class="mt-1 text-sm text-muted">Dibayar tahunan <strong class="text-ink">Rp7.800.000</strong>.</p>
+          <p class="mt-6 text-sm font-semibold text-ink">Semua di Paket Dasar, ditambah:</p>
+          <ul class="mt-2 flex-1 divide-y divide-line border-y border-line text-[15px]">
+            <li class="py-2.5">Tombol mic: calon murid bertanya lewat suara</li>
+          </ul>
+          <!-- Placeholder: pendaftaran online belum ada, tombol ini belum melakukan apa-apa. -->
+          <button type="button" class="btn btn-line mt-8" data-paket="suara">Pilih Suara</button>
+        </article>
+        <article class="relative flex flex-col rounded-xl border-2 border-brand bg-white p-6 sm:p-8">
+          <p class="absolute -top-3 left-6 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white">Rekomendasi</p>
+          <h3 class="text-lg font-bold text-ink">Paket Lengkap</h3>
+          <p class="mt-4 flex items-baseline gap-2">
+            <span class="text-4xl font-extrabold tracking-tight text-ink">Rp700rb</span>
+            <span class="text-muted">/bulan</span>
+          </p>
+          <p class="mt-1 text-sm text-muted">Dibayar tahunan <strong class="text-ink">Rp8.400.000</strong>.</p>
+          <p class="mt-6 text-sm font-semibold text-ink">Semua di Paket Suara, ditambah:</p>
+          <ul class="mt-2 flex-1 divide-y divide-line border-y border-line text-[15px]">
+            <li class="py-2.5">Telepon Sigi: ngobrol dua arah, Sigi menjawab dengan suara</li>
+            <li class="py-2.5">Pilihan suara dan ekspresi</li>
+            <li class="py-2.5">Batas menit telepon per bulan</li>
+            <li class="py-2.5">Bantuan prioritas dan pembaruan data tiap gelombang SPMB</li>
+          </ul>
+          <!-- Placeholder: pendaftaran online belum ada, tombol ini belum melakukan apa-apa. -->
+          <button type="button" class="btn btn-primary mt-8" data-paket="lengkap">Pilih Lengkap</button>
+        </article>
       </div>
+      <p class="mt-8 text-center text-muted">Cuma tambah <strong class="text-ink">Rp50 ribu</strong> dari Paket Suara untuk Telepon Sigi.</p>
+      <div class="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+        <a href="demo-wikrama.html" class="btn btn-line">Coba demo dulu</a>
+        <a id="cta-whatsapp" hidden target="_blank" rel="noopener" class="btn btn-line">Hubungi kami di WhatsApp</a>
+      </div>
+      <p class="mt-4 text-center text-sm text-muted">Pendaftaran online segera dibuka.</p>
     </section>
 
     <!-- Rencana pengembangan: baris, dengan status di sisi kanan. -->
@@ -857,7 +897,7 @@
         </details>
         <details class="group">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-semibold text-ink">Berapa biayanya?<span class="text-xl text-muted transition group-open:rotate-45" aria-hidden="true">+</span></summary>
-          <p class="-mt-2 pb-5 text-muted">Rp300 ribu per bulan per sekolah, dibayar tahunan Rp3.600.000.</p>
+          <p class="-mt-2 pb-5 text-muted">Ada tiga paket per sekolah, dibayar tahunan: Dasar Rp500 ribu, Suara Rp650 ribu, dan Lengkap Rp700 ribu per bulan. Lihat isi tiap paket di bagian Harga.</p>
         </details>
       </div>
     </section>
