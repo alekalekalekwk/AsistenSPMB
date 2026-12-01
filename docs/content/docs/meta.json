@@ -1,0 +1,17 @@
+{
+  "title": "Sigi",
+  "pages": [
+    "---Mulai---",
+    "index",
+    "...mulai",
+    "---Panduan sekolah---",
+    "...sekolah",
+    "---Panduan developer---",
+    "...developer",
+    "---Referensi API---",
+    "...api",
+    "---Lainnya---",
+    "...keamanan",
+    "faq"
+  ]
+}

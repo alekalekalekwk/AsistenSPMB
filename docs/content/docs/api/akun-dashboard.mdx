@@ -1,0 +1,118 @@
+---
+title: Akun dan dashboard
+description: Endpoint login, daftar, dan dashboard sekolah.
+---
+
+Endpoint ini dipakai halaman login dan dashboard Sigi sendiri. Semuanya butuh Supabase. Permintaan yang mengubah data
+(POST, PUT, PATCH, DELETE) hanya diterima dari halaman Sigi sendiri (header `Origin` harus sama). GET dilindungi cookie.
+Tidak ada CORS.
+
+## Akun
+
+### GET /api/auth/me
+
+```json
+{
+  "authenticated": true,
+  "user": { "id": "...", "email": "admin@contoh.sch.id", "name": "Admin SMK Contoh", "createdAt": 1793000000000, "isDemo": false },
+  "school": { "id": "...", "name": "SMK Contoh", "slug": "smk-contoh-ab12" }
+}
+```
+
+Tanpa sesi: `{ "authenticated": false, "user": null, "school": null }`.
+
+### POST /api/auth/register
+
+| Field | Aturan |
+| :-- | :-- |
+| `email` | Wajib, format email |
+| `password` | Wajib, minimal 8 karakter |
+| `schoolName` | Wajib, maksimal 120 |
+| `level` | `SMK`, `SMA`, `MA`, `SMP`, `MTs`, `SD`, `MI`, atau `Lainnya` |
+| `province`, `city` | Wajib, sesuai daftar wilayah Sigi |
+| `address` | Wajib, 8 sampai 300 karakter |
+| `name` | Opsional, nama admin |
+
+Membuat akun, sekolah (paket `trial`, kuota 50, enam halaman kerangka, peran `owner`), dan satu Publishable Key, lalu
+mengirim cookie `sigi_session`. Respons `201 { user, school }`. Gagal: `400 SIGI_REGISTER_FAILED`.
+
+### POST /api/auth/login
+
+Body `{ "email", "password" }`. Respons `200 { user }` dan cookie `sigi_session`. Salah:
+`401 SIGI_INVALID_CREDENTIALS`.
+
+### POST /api/auth/logout
+
+Menghapus cookie `sigi_session` di browser. Respons `{ "ok": true }`.
+
+## Dashboard
+
+Semua butuh cookie `sigi_session` (`401 SIGI_AUTH_REQUIRED`). Perubahan ditolak untuk akun demo
+(`403 SIGI_DEMO_READONLY`).
+
+### GET /api/dashboard/schools
+
+Query `id` opsional. Mengembalikan `user`, daftar `schools`, data lengkap `school` yang dipilih, dan `apiKeys`.
+`keyValue` selalu `null` untuk Secret Key.
+
+### PUT /api/dashboard/school
+
+Body berisi `id` dan field yang ingin diubah. Field yang tidak dikirim tidak berubah.
+
+| Field | Aturan |
+| :-- | :-- |
+| `name` | Maksimal 120 |
+| `theme` | `{ primary, onPrimary, accent, onAccent }`, masing-masing `#rrggbb` |
+| `greeting` | Maksimal 600 |
+| `suggestions` | Maksimal 6, tiap item maksimal 160 |
+| `voiceEnabled` | boolean |
+| `voiceId` | Pola `flux-<nama>-id` |
+| `voiceExpressivity` | -2 sampai 2 |
+| `allowedOrigins` | Maksimal 20 domain, dinormalisasi ke origin (skema, host, port); path dibuang |
+| `pages` | Maksimal 40 `{ id?, title, body }`. **Halaman yang tidak dikirim dihapus.** |
+| `documents` | Maksimal 20 `{ id?, name, pages, text }`. **Dokumen yang tidak dikirim dihapus.** |
+| Profil peta | `level`, `province`, `city`, `address`, `npsn`, `accreditation`, `website`, `description`, `showOnMap` |
+
+`PATCH` juga diterima. Respons `200 { school, schools }`.
+
+### POST /api/dashboard/keys
+
+| Field | Keterangan |
+| :-- | :-- |
+| `schoolId` | UUID sekolah |
+| `kind` | `publishable` atau `secret` |
+| `label` | Opsional, maksimal 80 |
+| `rotate` | `true` untuk memutar ulang Secret Key |
+
+Respons `201 { keyRecord, plainKey, apiKeys }`. `plainKey` satu-satunya kesempatan melihat Secret Key. Membuat
+Publishable Key baru langsung mencabut yang lama. Secret Key kedua tanpa `rotate` ditolak dengan
+`409 SIGI_SECRET_KEY_EXISTS`.
+
+### DELETE /api/dashboard/keys
+
+Body `{ "schoolId", "keyId" }`. Mencabut key. Respons `{ "ok": true, "apiKeys": [...] }`.
+
+### GET /api/dashboard/leads
+
+Query `school` (UUID). Respons `{ leads: [...], masked }`, maksimal 1.000 terbaru. Untuk akun demo `masked: true` dan
+data disamarkan.
+
+```json
+{ "leads": [{ "id": "...", "name": "Budi Contoh", "whatsapp": "6281200000000", "interest": "PPLG", "status": "baru", "source": "embed", "createdAt": 1793000000000, "updatedAt": 1793000000000 }], "masked": false }
+```
+
+### PATCH /api/dashboard/leads
+
+Body `{ "schoolId", "id", "status" }`. `status`: `baru`, `dihubungi`, `mendaftar`, atau `batal`.
+
+### GET /api/analytics
+
+Query `school` (UUID, wajib), `days` (0 sampai 3650, bawaan 30; 0 berarti semua), `period` (opsional). Butuh cookie
+`sigi_session` dan keanggotaan sekolah. Mengembalikan `summary`, `topics`, `popular_questions`,
+`unanswered_questions`, `peak_hours`, `peak_days`, dan `recent_conversations` (maksimal 15). Kalau Supabase belum
+diatur: `{ "configured": false }`.
+
+## GET /api/public/schools
+
+Tanpa autentikasi. Daftar sampai 200 sekolah yang memilih tampil di peta, tidak dinonaktifkan, dan punya koordinat.
+Dipakai peta di website Sigi.

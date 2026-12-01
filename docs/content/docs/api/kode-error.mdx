@@ -1,0 +1,72 @@
+---
+title: Kode error
+description: Semua kode error SIGI_ dan artinya.
+---
+
+Bentuk error: `{ "error": { "code": "...", "message": "..." } }`.
+
+## Permintaan dan akses
+
+| Kode | HTTP | Arti | Yang perlu dilakukan |
+| :-- | :-- | :-- | :-- |
+| `SIGI_BAD_HOST` | 403 | Alamat host tidak dikenal | Buka lewat alamat server Sigi yang benar |
+| `SIGI_BAD_ORIGIN` | 403 | Permintaan bukan dari halaman Sigi | Panggil dari halaman Sigi, atau pakai API v1 |
+| `SIGI_BAD_TYPE` | 415 | `Content-Type` bukan JSON | Kirim `application/json` |
+| `SIGI_TOO_LARGE` | 413 | Body lebih dari 2 MiB | Perkecil isi permintaan |
+| `SIGI_BAD_BODY` | 400 | Isi permintaan tidak lengkap atau salah | Cek field wajib |
+| `SIGI_BAD_METHOD` | 405 | Metode HTTP tidak didukung | Cek metode di referensi |
+| `SIGI_NOT_FOUND` | 404 | Rute tidak dikenal (Vercel), sekolah, key, atau data tidak ada | Cek alamat dan ID |
+| `SIGI_SERVER` | 500 | Error tak terduga di server | Cek log server |
+
+## Key dan login
+
+| Kode | HTTP | Arti |
+| :-- | :-- | :-- |
+| `SIGI_INVALID_KEY` | 401 | API key kosong, salah, atau sudah dicabut |
+| `SIGI_WRONG_KEY_KIND` | 403 | Secret Key dipakai di endpoint khusus Publishable |
+| `SIGI_SECRET_IN_BROWSER` | 403 | Secret Key dipakai dari browser |
+| `SIGI_ORIGIN_DENIED` | 403 | Domain belum ada di Domain allowlist |
+| `SIGI_SCHOOL_SUSPENDED` | 403 | Sekolah dinonaktifkan |
+| `SIGI_AUTH_REQUIRED` | 401 | Belum masuk akun sekolah |
+| `SIGI_INVALID_CREDENTIALS` | 401 | Email atau password akun salah |
+| `SIGI_REGISTER_FAILED` | 400 | Pendaftaran gagal, alasannya ada di `message` |
+| `SIGI_DEMO_READONLY` | 403 | Akun demo tidak boleh mengubah data |
+| `SIGI_ONE_SCHOOL_PER_ACCOUNT` | 403 | Satu akun hanya untuk satu sekolah |
+| `SIGI_SECRET_KEY_EXISTS` | 409 | Sudah ada Secret Key aktif. Putar ulang atau cabut dulu |
+| `SIGI_LOGIN` | 401 | Password demo Sigi belum dimasukkan (Vercel) |
+| `SIGI_WRONG_PASSWORD` | 401 | Password demo Sigi salah |
+| `SIGI_NO_PASSWORD` | 503 | `SIGI_PASSWORD` di server kosong atau kurang dari 12 karakter |
+
+## Kuota dan batas
+
+| Kode | HTTP | Arti |
+| :-- | :-- | :-- |
+| `SIGI_RATE_LIMITED` | 429 | Terlalu sering. Tunggu sesuai header `Retry-After` |
+| `SIGI_QUOTA_EXCEEDED` | 429 | Kuota chat sekolah habis |
+
+## AI dan suara
+
+| Kode | HTTP | Arti |
+| :-- | :-- | :-- |
+| `SIGI_NO_KEY` | 503 | Server belum punya key Netra atau Deepgram |
+| `SIGI_BAD_KEY` | 503 | Key di server berisi spasi atau karakter aneh |
+| `NETRA` | status Netra atau 502 | Netra menolak permintaan. Alasan asli ada di `message` |
+| `NETRA_BLOCKED` | status atau 502 | Yang menjawab bukan API Netra, misalnya halaman blokir Cloudflare. Key belum tentu bermasalah |
+| `SIGI_NETRA_TIMEOUT` | 504 | AI terlalu lama menjawab |
+| `SIGI_NETRA_UNREACHABLE` | 502 | Server tidak bisa terhubung ke Netra |
+| `SIGI_EMPTY_REPLY` | 502 | AI menjawab kosong |
+| `DEEPGRAM` | status Deepgram | Deepgram menolak permintaan |
+| `SIGI_DEEPGRAM_UNREACHABLE` | 502 | Server tidak bisa terhubung ke Deepgram |
+| `SIGI_VOICE_TOKEN_UNAVAILABLE` | 502 | Deepgram tidak memberi token sementara (cek izin key) |
+| `SIGI_VOICE_DISABLED` | 403 | Fitur suara sekolah dimatikan |
+
+## Database
+
+| Kode | HTTP | Arti |
+| :-- | :-- | :-- |
+| `SIGI_DB_ERROR` | 503 | Gagal membaca atau menulis database |
+| `SIGI_SUPABASE_UNCONFIGURED` | 503 | Supabase belum diatur di server |
+| `SIGI_NO_DATABASE` | 503 | Supabase belum aktif (form calon pendaftar demo) |
+| `SIGI_SUPABASE` | 502 | Gagal membaca laporan |
+| `SIGI_BAD_LEAD` | 400 | Data calon pendaftar tidak valid |
+| `SIGI_PUBLIC_SCHOOLS_FAILED` | 502 | Gagal memuat peta sekolah |

@@ -1,0 +1,32 @@
+---
+title: Database
+description: Tabel Supabase yang dipakai Sigi.
+---
+
+Skema lengkap ada di `supabase/schema.sql`. Server Sigi memakai key admin Supabase; semua tabel memakai Row Level
+Security dan tertutup untuk akses publik.
+
+| Tabel | Isi |
+| :-- | :-- |
+| `schools` | Data sekolah: paket, kuota, tema, sapaan, contoh pertanyaan, suara, Domain allowlist, periode, profil peta |
+| `school_members` | Hubungan akun dan sekolah, peran `owner` atau `editor` |
+| `school_pages` | Halaman info sekolah |
+| `school_documents` | Teks hasil baca PDF |
+| `api_keys` | Publishable dan Secret Key (hash, awalan, waktu terakhir dipakai, waktu dicabut) |
+| `conversations` | Satu baris per percakapan |
+| `messages` | Pesan yang sudah disensor, topik, dan tanda belum terjawab |
+| `llm_requests` | Catatan tiap panggilan AI: model, token, lama, status |
+| `widget_events` | Widget dibuka, contoh pertanyaan diklik, mic, telepon |
+| `leads` | Calon pendaftar: nama, WhatsApp, minat, status, sumber |
+
+View `v_chat_qa`, `v_unanswered_questions`, `v_hourly_traffic_wib`, dan `usage_logs` dipakai untuk laporan.
+
+## Paket dan kuota
+
+| Kolom `schools` | Nilai |
+| :-- | :-- |
+| `plan` | `trial` (bawaan), `active`, atau `suspended` |
+| `chat_quota` | Bawaan 50 |
+| `chat_used` | Bertambah setiap `/api/v1/chat` |
+
+Kolom ini hanya bisa diubah pengelola Sigi lewat Supabase, tidak lewat dashboard sekolah.

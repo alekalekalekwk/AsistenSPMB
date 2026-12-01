@@ -1,0 +1,75 @@
+---
+title: Gambaran API
+description: Kelompok endpoint, autentikasi, format error, dan CORS.
+---
+
+Semua endpoint ada di bawah `/api` pada server Sigi (lokal `http://127.0.0.1:8123` atau Vercel).
+
+| Kelompok | Untuk | Autentikasi |
+| :-- | :-- | :-- |
+| [`/api/v1/*`](/docs/api/v1) | Widget sekolah dan aplikasi sekolah | Publishable Key atau Secret Key |
+| [`/api/auth/*`, `/api/dashboard/*`](/docs/api/akun-dashboard) | Halaman login dan dashboard | Cookie akun sekolah `sigi_session` |
+| [API demo](/docs/api/demo) (`/api/chat`, `/api/speak`, ...) | Widget tanpa `data-key`, playground, kios | Cookie password `__Host-sigi` (hanya di Vercel) |
+| `GET /api/public/schools` | Peta sekolah di website | Tidak ada |
+
+## Kredensial
+
+| Kredensial | Dikirim lewat | Umur |
+| :-- | :-- | :-- |
+| Publishable Key `sg_pk_live_...` | Header `X-Sigi-Key` atau `Authorization: Bearer` | Sampai diputar ulang |
+| Secret Key `sg_sk_live_...` | Header `X-Sigi-Key` atau `Authorization: Bearer` | Sampai diputar ulang atau dicabut |
+| Cookie `sigi_session` | Otomatis oleh browser setelah login akun | 7 hari |
+| Cookie `__Host-sigi` | Otomatis setelah `POST /api/login` | 12 jam |
+
+API key tidak diterima lewat query string atau body. Jenis key ditentukan dari database, bukan dari awalannya, dan key
+yang sudah dicabut langsung ditolak.
+
+### Publishable Key vs Secret Key
+
+| | Publishable | Secret |
+| :-- | :-- | :-- |
+| Jumlah aktif per sekolah | 1 | Maksimal 1 |
+| Disimpan Sigi | Hash dan nilai asli (selalu terlihat di dashboard) | Hanya hash (terlihat sekali saat dibuat) |
+| Dari browser dengan `Origin` | Harus cocok dengan Domain allowlist | Ditolak (`SIGI_SECRET_IN_BROWSER`), kecuali dari halaman server Sigi sendiri |
+| Tanpa `Origin` (server) | Diterima | Diterima |
+| `GET /api/v1/widget/config` | Boleh | Ditolak (`SIGI_WRONG_KEY_KIND`) |
+
+## Domain allowlist
+
+Untuk Publishable Key yang dikirim dari browser, header `Origin` diterima kalau:
+
+- sama dengan alamat server Sigi sendiri, atau
+- ada di Domain allowlist sekolah, atau
+- allowlist berisi `*`.
+
+Selain itu `403 SIGI_ORIGIN_DENIED`. Sekolah baru otomatis mendapat `http://127.0.0.1:8123`, `http://localhost:8123`,
+dan alamat server tempat mendaftar.
+
+## CORS
+
+`/api/v1/*` menjawab preflight `OPTIONS` dengan `204` dan mengirim header berikut, termasuk di respons error:
+
+```http
+Access-Control-Allow-Origin: <Origin peminta>
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Headers: Content-Type, Authorization, X-Sigi-Key
+Access-Control-Max-Age: 600
+Vary: Origin
+```
+
+Cookie tidak dipakai di `/api/v1/*`. Kelompok endpoint lain hanya menerima permintaan dari halaman Sigi sendiri.
+
+## Format error
+
+Semua error memakai bentuk yang sama:
+
+```json
+{ "error": { "code": "SIGI_ORIGIN_DENIED", "message": "Domain ini belum terdaftar." } }
+```
+
+Pakai `code` untuk logika program, `message` untuk ditampilkan. Daftar lengkap di [Kode error](/docs/api/kode-error).
+
+## Header umum
+
+Semua respons API membawa `Cache-Control: no-store` dan `X-Content-Type-Options: nosniff`. Body JSON dibatasi 2 MiB
+dan harus memakai `Content-Type: application/json`.

@@ -1,0 +1,91 @@
+---
+title: Widget
+description: Atribut script, konfigurasi, JavaScript API, dan event widget.js.
+---
+
+## Mode embed (dengan API key)
+
+```html
+<script src="https://sigi-spmb.vercel.app/widget.js" data-key="sg_pk_contoh123" defer></script>
+```
+
+| Atribut / konfigurasi | Fungsi |
+| :-- | :-- |
+| `data-key` atau `window.SigiConfig.key` | Publishable Key. Kalau ada, widget memakai API v1. |
+| `data-api` atau `window.SigiConfig.api` | Alamat server Sigi. Bawaan: alamat asal `widget.js`, lalu alamat halaman. |
+| `data-mode="kiosk"` | Mode kios: tombol pojok disembunyikan, halaman mengendalikan widget lewat JavaScript. |
+
+Mode embed memanggil `GET /api/v1/widget/config` saat dimuat, lalu `/api/v1/chat`, `/api/v1/speak`,
+`/api/v1/voice-token`, dan `/api/v1/leads` dengan header `X-Sigi-Key`. Tombol mic dan telepon hanya muncul kalau
+`voiceEnabled` bernilai `true`.
+
+## Mode demo (`window.Sigi`)
+
+Tanpa `data-key`, widget membaca data sekolah dari file JavaScript:
+
+```html
+<script src="sekolah/wikrama.js"></script>
+<script src="widget.js" defer></script>
+```
+
+| Field `window.Sigi` | Arti |
+| :-- | :-- |
+| `id` | ID atau slug sekolah |
+| `schoolName` | Nama sekolah |
+| `periodLabel` | Periode SPMB, bawaan `2027-2028` |
+| `colors` | `{ primary, onPrimary, accent, onAccent }` |
+| `greeting` | Sapaan pembuka |
+| `suggestions` | Daftar contoh pertanyaan |
+| `pages` | Daftar `{ title, body }` sebagai info sekolah |
+| `context` | Satu teks info sekolah, dipakai kalau `pages` tidak diisi |
+| `voice` | Suara telepon, bawaan `flux-fitri-id` |
+| `expressivity` | -2 sampai 2, bawaan 1 |
+| `model` | Model Netra, bawaan `deepseek/deepseek-v4.1-flash` |
+
+Di server lokal atau Vercel, widget mode demo memakai [API demo](/docs/api/demo). Di hosting statis, widget meminta
+key Netra dan Deepgram diketik di halaman.
+
+<Callout>
+Widget hanya mengenali server Sigi di `localhost`, `127.0.0.1`, dan `*.vercel.app`. Di domain lain, pakai mode embed.
+</Callout>
+
+## JavaScript API
+
+`window.SigiWidget` (nama lama `window.AsistenSPMBWidget` tetap ada):
+
+| Fungsi | Kegunaan |
+| :-- | :-- |
+| `open()` / `close()` | Membuka atau menutup jendela chat |
+| `ask(pertanyaan)` | Membuka widget lalu langsung mengirim pertanyaan |
+| `call({ open })` | Mulai telepon. `open: false` tanpa membuka jendela (dipakai mode kios) |
+| `hangUp()` | Mengakhiri telepon |
+| `requestContact()` | Menampilkan form WhatsApp calon pendaftar |
+| `refresh()` | Memuat ulang data sekolah |
+| `setSchoolData(data)` | Mengganti data sekolah (mode demo) |
+
+Contoh tombol di website sekolah:
+
+```html
+<button onclick="SigiWidget.ask('Berkas apa yang perlu disiapkan?')">Tanya berkas</button>
+```
+
+## Event
+
+Event dikirim ke `window`:
+
+| Event | `detail` |
+| :-- | :-- |
+| `sigi:ready` | `{ schoolName, ok, error }` (mode embed) |
+| `sigi:state` | `{ state }` keadaan telepon |
+| `sigi:heard` | `{ text }` teks yang sedang didengar |
+| `sigi:question` | `{ text }` pertanyaan yang dikirim |
+| `sigi:say` | `{ text }` kalimat yang diucapkan Sigi |
+| `sigi:audio` | `{ audio }` elemen audio yang diputar |
+| `sigi:error` | `{ message, needsKey }` |
+| `sigi:lead` | `{ ok }` setelah form WhatsApp dikirim |
+
+```js
+window.addEventListener('sigi:ready', (event) => {
+  if (!event.detail.ok) console.warn('Sigi gagal dimuat:', event.detail.error);
+});
+```

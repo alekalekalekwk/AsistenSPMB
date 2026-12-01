@@ -1,0 +1,69 @@
+---
+title: Jalankan di laptop
+description: Server lokal Node.js tanpa build dan tanpa dependensi npm.
+---
+
+Server lokal (`server.mjs`) menyajikan semua halaman sekaligus meneruskan permintaan ke Netra, Deepgram, dan Supabase.
+Key dibaca dari `.env` dan tidak pernah sampai ke browser.
+
+## Prasyarat
+
+- Node.js 20.3 atau lebih baru.
+- API key Netra. Key Deepgram dan proyek Supabase opsional.
+
+<Steps>
+<Step>
+### Clone repositori
+
+```bash
+git clone https://github.com/alekalekalekwk/AsistenSPMB.git
+cd AsistenSPMB
+```
+</Step>
+<Step>
+### Isi `.env`
+
+```bash
+cp .env.example .env
+```
+
+```dotenv title=".env"
+NETRA_API_KEY=
+DEEPGRAM_API_KEY=
+SUPABASE_URL=https://xxxx.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=
+```
+
+File `.env` tidak ikut ke Git.
+</Step>
+<Step>
+### Cek key
+
+```bash
+node server.mjs --cek
+```
+
+Perintah ini mengecek key Netra, Deepgram, dan Supabase tanpa menjalankan AI. Yang ditampilkan hanya sidik jari pendek key, bukan
+isinya.
+</Step>
+<Step>
+### Jalankan
+
+```bash
+node server.mjs
+```
+
+Buka `http://127.0.0.1:8123`.
+</Step>
+</Steps>
+
+## Catatan
+
+- Ganti port dengan `PORT=8130 node server.mjs`.
+- Dari `.env`, server lokal hanya membaca empat key: `NETRA_API_KEY`, `DEEPGRAM_API_KEY`, `SUPABASE_URL`, dan
+  `SUPABASE_SERVICE_ROLE_KEY`. Pengaturan lain seperti `SIGI_RATE_LIMIT` atau `SIGI_DEFAULT_MODEL` diberikan lewat
+  perintah, misalnya `SIGI_RATE_LIMIT=30 node server.mjs`.
+- `.env` dibaca ulang setiap permintaan. Setelah mengganti key, cukup muat ulang halaman.
+- Server hanya menerima koneksi dari komputer yang sama (`127.0.0.1`), dan tidak meminta password Sigi.
+- File tersembunyi seperti `.env` dan `.git` tidak pernah disajikan. Jangan pakai `python3 -m http.server` di folder
+  ini, karena `.env` bisa ikut terbuka.

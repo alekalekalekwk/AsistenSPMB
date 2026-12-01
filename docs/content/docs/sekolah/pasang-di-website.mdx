@@ -1,0 +1,45 @@
+---
+title: Pasang di website
+description: Menempel widget atau menghubungkan aplikasi sekolah.
+---
+
+Menu **Pasang di website** berisi semua yang dibutuhkan. Sekolah tidak perlu memberi akses GitHub atau server.
+
+<Steps>
+<Step>
+### Daftarkan domain website sekolah
+
+Di bagian **Domain allowlist**, tambahkan alamat website sekolah, misalnya `https://namasekolah.sch.id`.
+Publishable Key hanya bekerja dari domain di daftar ini, supaya saldo AI tidak dipakai website lain.
+</Step>
+<Step>
+### Salin kode widget
+
+Salin satu baris `<script>` yang sudah berisi Publishable Key sekolahmu, lalu tempel tepat sebelum `</body>` di HTML
+atau tema WordPress sekolah.
+
+```html
+<script src="https://sigi-spmb.vercel.app/widget.js" data-key="sg_pk_contoh123" defer></script>
+```
+</Step>
+<Step>
+### Buka website sekolah
+
+Tombol Sigi muncul di pojok kanan bawah dengan nama, warna, dan sapaan dari dashboard.
+</Step>
+</Steps>
+
+## Untuk developer sekolah
+
+Kalau sekolah sudah punya tampilan chatbot sendiri, buat **Secret Key** dan panggil REST API Sigi dari server sekolah.
+Lihat [Instalasi lewat API](/docs/developer/instalasi-api).
+
+<Callout type="warn" title="Simpan Secret Key baik-baik">
+Secret Key hanya ditampilkan sekali saat dibuat. Sigi hanya menyimpan hash-nya. Kalau hilang, putar ulang key-nya.
+</Callout>
+
+## Memutar ulang dan mencabut key
+
+- **Putar ulang Publishable Key**: key lama langsung berhenti bekerja. Perbarui kode `<script>` di website sekolah.
+- **Putar ulang Secret Key**: key lama dicabut dan diganti satu key baru.
+- **Cabut Secret Key**: aplikasi sekolah yang memakainya langsung terputus.

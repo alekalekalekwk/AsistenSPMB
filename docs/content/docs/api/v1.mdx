@@ -1,0 +1,156 @@
+---
+title: API v1
+description: Endpoint untuk widget dan aplikasi sekolah, memakai API key.
+---
+
+Semua endpoint v1 butuh Supabase aktif di server dan salah satu API key sekolah. Lihat
+[Gambaran API](/docs/api) untuk aturan key dan Domain allowlist.
+
+**Error autentikasi yang bisa muncul di semua endpoint v1:**
+
+| HTTP | Kode | Arti |
+| :-- | :-- | :-- |
+| 401 | `SIGI_INVALID_KEY` | Key tidak dikirim, tidak dikenal, atau sudah dicabut |
+| 403 | `SIGI_ORIGIN_DENIED` | Domain belum ada di allowlist |
+| 403 | `SIGI_SECRET_IN_BROWSER` | Secret Key dipakai dari browser |
+| 403 | `SIGI_SCHOOL_SUSPENDED` | Sekolah dinonaktifkan |
+| 503 | `SIGI_DB_ERROR`, `SIGI_SUPABASE_UNCONFIGURED` | Database tidak bisa dibaca |
+
+## GET /api/v1/widget/config
+
+Konfigurasi publik widget. **Hanya Publishable Key.** Tidak memakai kuota.
+
+```bash
+curl "https://sigi-spmb.vercel.app/api/v1/widget/config" -H "X-Sigi-Key: sg_pk_contoh123"
+```
+
+```json
+{
+  "schoolId": "00000000-0000-4000-8000-000000000001",
+  "schoolName": "SMK Contoh",
+  "colors": { "primary": "#0f766e", "onPrimary": "#ffffff", "accent": "#bef264", "onAccent": "#0b1f1d" },
+  "greeting": "Halo! Aku Asisten SPMB SMK Contoh. Ada yang bisa dibantu?",
+  "suggestions": ["Bagaimana cara daftarnya?"],
+  "voiceEnabled": false,
+  "voice": "flux-fitri-id",
+  "expressivity": 1,
+  "plan": "trial",
+  "leadsEnabled": true,
+  "quotaRemaining": 43
+}
+```
+
+Secret Key di sini ditolak dengan `403 SIGI_WRONG_KEY_KIND`.
+
+## POST /api/v1/chat
+
+Mengirim pertanyaan dan menerima jawaban. Publishable atau Secret Key. **Memakai kuota dan batas laju.**
+
+| Field | Tipe | Keterangan |
+| :-- | :-- | :-- |
+| `messages` | array `{ role, content }` | `role` hanya `user` atau `assistant`; pesan `system` dibuang. 20 pesan terakhir dipakai, tiap pesan dipotong 2.000 karakter. Pesan terakhir wajib `user`. |
+| `message` | string | Alternatif singkat kalau tidak mengirim `messages`. |
+| `mode` | string | `"call"` membuat jawaban bergaya telepon (pendek, tanpa Markdown). Lainnya dianggap chat. |
+| `conversationId` | UUID | Opsional. Dibuat acak kalau kosong. |
+| `visitorSessionId` | UUID | Opsional. Dibuat acak kalau kosong. |
+
+Model AI ditentukan server (`SIGI_DEFAULT_MODEL`); `model` dari klien diabaikan. Info sekolah (maksimal 60.000
+karakter) dan aturan jawaban dirakit di server.
+
+**Respons 200** (tidak streaming):
+
+```json
+{
+  "reply": "Pendaftaran bisa lewat **portal SPMB** sekolah ...",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "usage": { "totalTokens": 1350, "chatUsed": 8, "chatQuota": 50 }
+}
+```
+
+**Error tambahan:**
+
+| HTTP | Kode | Arti |
+| :-- | :-- | :-- |
+| 400 | `SIGI_BAD_BODY` | `messages` atau `message` tidak sah |
+| 429 | `SIGI_RATE_LIMITED` | Terlalu sering. Tunggu sesuai header `Retry-After`. |
+| 429 | `SIGI_QUOTA_EXCEEDED` | Kuota chat sekolah habis |
+| 503 | `SIGI_NO_KEY` | Server belum punya `NETRA_API_KEY` |
+| 502 | `SIGI_EMPTY_REPLY` | AI menjawab kosong |
+| status Netra / 502 | `NETRA`, `NETRA_BLOCKED` | Netra menolak atau yang menjawab bukan Netra |
+| 504 | `SIGI_NETRA_TIMEOUT` | AI terlalu lama menjawab |
+| 502 | `SIGI_NETRA_UNREACHABLE` | Server tidak bisa terhubung ke Netra |
+
+<Callout type="warn">
+Kuota terpakai saat pertanyaan diterima, sebelum AI dipanggil. Jawaban yang gagal tetap mengurangi kuota.
+</Callout>
+
+## POST /api/v1/speak
+
+Mengubah teks jadi suara (Deepgram Flux, Bahasa Indonesia). Publishable atau Secret Key. Tidak memakai kuota chat.
+Sekolah harus mengaktifkan fitur suara, kalau tidak `403 SIGI_VOICE_DISABLED`.
+
+| Field | Tipe | Keterangan |
+| :-- | :-- | :-- |
+| `text` | string | Wajib. Dipotong 2.000 karakter. |
+| `model` | string | Opsional, misalnya `flux-fitri-id`. Bawaan: suara sekolah. |
+| `expressivity` | integer | Opsional, -2 sampai 2. Bawaan: ekspresi sekolah. |
+
+**Respons 200**: audio `audio/mpeg` yang dikirim sambil diunduh, jadi bisa langsung diputar.
+
+```js
+const audio = await fetch('https://sigi-spmb.vercel.app/api/v1/speak', {
+  method: 'POST',
+  headers: { 'X-Sigi-Key': 'sg_pk_contoh123', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ text: 'Halo, ada yang bisa saya bantu?' }),
+});
+new Audio(URL.createObjectURL(await audio.blob())).play();
+```
+
+Error: `400 SIGI_BAD_BODY`, `503 SIGI_NO_KEY`, `DEEPGRAM` (status dari Deepgram), `502 SIGI_DEEPGRAM_UNREACHABLE`.
+
+## POST /api/v1/voice-token
+
+Memberi token Deepgram sementara (60 detik) supaya browser bisa membuka WebSocket pengenalan suara langsung ke
+Deepgram. Publishable atau Secret Key. Body tidak dibaca (kirim `{}`). Fitur suara sekolah harus aktif.
+
+```json
+{ "token": "eyJhbGciOiJIUzI1NiJ9.contoh.tandatangan", "expiresIn": 60, "authScheme": "bearer" }
+```
+
+Lalu buka WebSocket dalam 60 detik:
+
+```js
+const { token, authScheme } = await res.json();
+const socket = new WebSocket(
+  'wss://api.deepgram.com/v1/listen?model=nova-3&language=id&smart_format=true&interim_results=true',
+  [authScheme, token],
+);
+```
+
+Token hanya perlu sah saat menyambung; sambungannya tetap hidup sesudahnya.
+
+<Callout type="warn" title="Izin key Deepgram">
+Token dibuat lewat Deepgram `/v1/auth/grant`, yang menurut dokumentasi Deepgram butuh key berizin **Member** atau
+lebih tinggi. Key berizin lebih rendah menghasilkan `502 SIGI_VOICE_TOKEN_UNAVAILABLE`.
+</Callout>
+
+Error: `503 SIGI_NO_KEY`, `502 SIGI_VOICE_TOKEN_UNAVAILABLE`, `502 SIGI_DEEPGRAM_UNREACHABLE`.
+
+## POST /api/v1/leads
+
+Menyimpan calon pendaftar yang setuju dihubungi lewat WhatsApp. Publishable atau Secret Key. Batas 5 kiriman per 10
+menit per sekolah dan IP.
+
+| Field | Tipe | Keterangan |
+| :-- | :-- | :-- |
+| `name` | string | Wajib, 2 sampai 80 karakter |
+| `whatsapp` | string | Wajib, nomor Indonesia (`08...`, `+62...`, `62...`). Disimpan sebagai `62...` |
+| `consent` | boolean | Wajib `true` |
+| `interest` | string | Opsional, maksimal 80 karakter |
+| `conversationId`, `visitorSessionId` | UUID | Opsional |
+| `source` | string | `"kiosk"` dicatat sebagai kios; selain itu `embed` |
+
+**Respons**: `201 { "ok": true }` untuk data baru, atau `200 { "ok": true }` kalau nomor yang sama sudah masuk dalam
+24 jam terakhir (nama dan minat diperbarui).
+
+Error: `400 SIGI_BAD_LEAD` (pesan validasi), `429 SIGI_RATE_LIMITED`, `503 SIGI_DB_ERROR`.

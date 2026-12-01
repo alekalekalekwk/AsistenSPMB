@@ -1,0 +1,39 @@
+---
+title: Keamanan dan privasi
+description: Cara Sigi menjaga key, data sekolah, dan data calon murid.
+---
+
+## Key dan rahasia
+
+- Key Netra, Deepgram, dan Supabase hanya ada di server (`.env` atau Environment Variables Vercel) dan tidak pernah
+  dikirim ke browser.
+- Secret Key sekolah disimpan sebagai hash SHA-256 dan hanya ditampilkan sekali.
+- Log server hanya mencatat status, lama, ID permintaan, dan sidik jari pendek key. Isi chat dan key tidak dicatat.
+
+## Akses
+
+- Publishable Key dari browser hanya diterima dari domain di Domain allowlist.
+- Secret Key ditolak kalau dipakai dari browser di domain lain.
+- Permintaan yang mengubah data atau memakai saldo di endpoint akun, dashboard, dan demo hanya diterima dari halaman
+  Sigi sendiri (cek header `Origin`). Endpoint GET dilindungi cookie dan tidak memakai CORS.
+- Cookie memakai `HttpOnly`; cookie demo juga `Secure` dan `SameSite=Strict`.
+- Akun demo hanya bisa melihat, dan data calon pendaftarnya disamarkan.
+- Server lokal hanya menerima koneksi dari komputer yang sama dan tidak pernah menyajikan file tersembunyi seperti
+  `.env`.
+
+## Data calon murid
+
+- Sigi diperintahkan tidak meminta NIK, NISN, nomor KK, password, atau nomor rekening. Pendaftaran tetap lewat portal
+  resmi sekolah.
+- Sebelum disimpan, pesan disensor: nilai setelah kata NIK, NISN, no/nomor KK, kartu keluarga, rekening, password, atau kata sandi; email, nomor HP, dan
+  deret angka panjang di pesan pengunjung.
+- Percakapan memakai ID sesi acak. Alamat IP tidak disimpan di database.
+- Nomor WhatsApp calon pendaftar hanya disimpan kalau pengunjung mencentang persetujuan.
+
+## Batasan yang perlu diketahui
+
+- Publishable Key yang terlihat di HTML website sekolah bisa dipakai dari server lain (tanpa header `Origin`) dan
+  menghabiskan kuota sekolah. Kalau kuota berkurang tidak wajar, putar ulang Publishable Key.
+- Batas laju disimpan per server. Di Vercel, setiap instance punya hitungannya sendiri.
+- Keluar dari dashboard menghapus cookie di browser, tetapi sesi yang sempat tersalin tetap berlaku sampai 7 hari.
+- Pendaftaran akun sekolah terbuka dan belum memakai verifikasi email.
