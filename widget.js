@@ -2933,22 +2933,34 @@
     if (hadFocus) (ref.demo.querySelector('input') ?? ref.input).focus(); // kolom key yang sedang fokus baru saja digambar ulang
   }
 
-  if (IS_EMBED) loadEmbedConfig();
-  else useServerKeys();
+  const embedConfigReady = IS_EMBED ? loadEmbedConfig() : Promise.resolve();
+  if (!IS_EMBED) useServerKeys();
 
   // Supaya tombol di halaman sekolah (misalnya "Tanya Asisten SPMB") dan dashboard bisa memakai widget.
   window.SigiWidget = {
     open: () => setOpen(true),
     close: () => setOpen(false),
-    ask: (question) => {
+    ask: async (question) => {
       if (state.callStatus !== 'off') return; // pertanyaan dari halaman diabaikan selama telepon
       setOpen(true);
+      if (IS_EMBED) await embedConfigReady;
+      if (state.error) return;
       send(question);
     },
     // Untuk tombol "Telepon Sigi" di halaman sekolah: membuka widget lalu langsung menelepon.
     // { open: false } dipakai halaman kios: telepon berjalan tanpa membuka panel widget.
-    call: ({ open = true } = {}) => {
-      if (IS_EMBED && !school.voiceEnabled) return;
+    call: async ({ open = true } = {}) => {
+      if (IS_EMBED) {
+        await embedConfigReady;
+        if (state.error) {
+          emit('error', { message: state.error, needsKey: false });
+          return;
+        }
+        if (!school.voiceEnabled) {
+          emit('error', { message: 'Fitur suara dan telepon tidak diaktifkan untuk sekolah ini.', needsKey: false });
+          return;
+        }
+      }
       if (open) setOpen(true);
       startCall();
     },
