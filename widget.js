@@ -12,7 +12,7 @@
   'use strict';
 
   const currentScript = document.currentScript;
-  const embedKey = (currentScript?.dataset?.key || window.SigiConfig?.key || '').trim();
+  let embedKey = (currentScript?.dataset?.key || window.SigiConfig?.key || '').trim();
   const embedApiBase = (() => {
     const explicit = (currentScript?.dataset?.api || window.SigiConfig?.api || '').trim();
     if (explicit) return explicit.replace(/\/+$/, '');
@@ -325,7 +325,7 @@
   }
 
   function sendEvent(eventName, { channel = null, metadata = {} } = {}) {
-    if (IS_EMBED || !hasServerBackend() || state.needsLogin) return;
+    if (IS_EMBED || state.apiKey === EMBED_KEY || !hasServerBackend() || state.needsLogin) return;
     fetch('/api/events', {
       method: 'POST',
       keepalive: true,
@@ -1431,7 +1431,7 @@
   function renderDemo() {
     ref.demo.replaceChildren();
 
-    if (IS_EMBED) {
+    if (IS_EMBED || (state.apiKey === EMBED_KEY && state.deepgramKey === EMBED_KEY)) {
       ref.keyToggle.hidden = true;
       ref.demo.hidden = true;
       return;
@@ -1918,7 +1918,8 @@
       visitorSessionId: state.visitorSessionId,
     };
     try {
-      const response = IS_EMBED
+      const viaEmbedKey = IS_EMBED || state.apiKey === EMBED_KEY;
+      const response = viaEmbedKey
         ? await fetch(`${embedApiBase}/api/v1/leads`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Sigi-Key': embedKey },
@@ -2905,10 +2906,28 @@
     }
   }
 
+  function setEmbedKey(nextKey, { leadsEnabled } = {}) {
+    const clean = typeof nextKey === 'string' ? nextKey.trim() : '';
+    if (!clean) return;
+    embedKey = clean;
+    state.isCheckingServer = false;
+    state.needsLogin = false;
+    state.apiKey = EMBED_KEY;
+    state.deepgramKey = EMBED_KEY;
+    if (typeof leadsEnabled === 'boolean') state.leadsEnabled = leadsEnabled;
+    state.deepgramFormOpen = false;
+    state.keyPanelOpen = false;
+    state.error = '';
+    renderDemo();
+    renderControls();
+    renderMessages();
+  }
+
   async function useServerKeys() {
-    if (IS_EMBED) return;
+    if (IS_EMBED || embedKey) return;
     const wasChecking = state.isCheckingServer;
     const { login, netra, deepgram, supabase } = await serverKeys();
+    if (embedKey) return;
     state.isCheckingServer = false;
     state.leadsEnabled = supabase === true;
     const wasLogin = state.needsLogin;
@@ -2977,6 +2996,7 @@
     },
     refresh,
     setSchoolData,
+    setEmbedKey,
     // Dipakai dashboard untuk membaca dan menyimpan data sekolah.
     data: { key: STORAGE_KEY, voices: VOICES, expressivities: EXPRESSIVITY, defaults, load, save, reset, compileContext, systemPrompt: buildSystemPrompt, maxContextChars: MAX_CONTEXT_CHARS },
   };

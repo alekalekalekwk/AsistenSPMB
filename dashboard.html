@@ -245,6 +245,10 @@ async function syncFromServer(schoolId) {
   api.setSchoolData?.(school);
   el.schoolModeLabel.textContent = `Sigi · ${school.plan === 'active' ? 'Aktif' : 'Trial'} (${school.chatUsed}/${school.chatQuota})`;
   demoReadOnly = data.user?.isDemo === true;
+  if (demoReadOnly) {
+    const activePubKey = serverKeys.find((k) => k.kind === 'publishable' && !k.revokedAt && k.keyValue)?.keyValue;
+    if (activePubKey) api.setEmbedKey?.(activePubKey, { leadsEnabled: true });
+  }
   if (data.user?.email) {
     el.accountEmail.textContent = demoReadOnly ? `${data.user.email} (demo, hanya lihat)` : data.user.email;
     el.linkLogin.hidden = true;
