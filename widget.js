@@ -505,7 +505,8 @@
 
     .panel {
       position: fixed; right: 20px; bottom: 88px; z-index: 2147483000;
-      width: 400px; max-width: calc(100vw - 32px); height: min(650px, calc(100vh - 112px));
+      width: 440px; max-width: calc(100vw - 32px); height: min(720px, calc(100vh - 112px));
+      max-height: calc(100vh - 112px);
       display: flex; flex-direction: column; overflow: hidden;
       background: var(--surface); border: 1px solid rgb(15 23 42 / 0.09); border-radius: 22px;
       box-shadow: 0 24px 64px -16px rgb(15 23 42 / 0.24), 0 6px 18px -6px rgb(15 23 42 / 0.1);
@@ -518,6 +519,17 @@
       animation: sigi-panel-out 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
     }
     .panel[hidden] { display: none; }
+    /* Pegangan di pojok kiri atas untuk mengubah ukuran jendela chat (panel menempel di kanan bawah). */
+    .resize-grip {
+      position: absolute; left: 0; top: 0; z-index: 2; width: 22px; height: 22px;
+      cursor: nwse-resize; touch-action: none; border-top-left-radius: 22px;
+      background:
+        linear-gradient(135deg, transparent 38%, color-mix(in srgb, var(--on-primary) 55%, transparent) 38%, color-mix(in srgb, var(--on-primary) 55%, transparent) 46%, transparent 46%,
+          transparent 58%, color-mix(in srgb, var(--on-primary) 55%, transparent) 58%, color-mix(in srgb, var(--on-primary) 55%, transparent) 66%, transparent 66%);
+      opacity: 0.7;
+    }
+    .resize-grip:hover { opacity: 1; }
+    .panel[data-resizing="true"] { transition: none; user-select: none; }
     @keyframes sigi-panel-in {
       0% { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.84); }
       65% { opacity: 1; }
@@ -976,7 +988,8 @@
     .lead-error { font-size: 12.5px; font-weight: 600; color: #991b1b; }
 
     @media (max-width: 480px) {
-      .panel { inset: 0; width: auto; max-width: none; height: auto; border: 0; border-radius: 0; transform-origin: center bottom; animation: sigi-sheet-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      .resize-grip { display: none; }
+      .panel { inset: 0; width: auto !important; max-width: none; height: auto !important; max-height: none; border: 0; border-radius: 0; transform-origin: center bottom; animation: sigi-sheet-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
       .panel[data-closing="true"] { animation: sigi-sheet-out 0.2s cubic-bezier(0.4, 0, 1, 1) forwards; }
       .root[data-open="true"] .launcher { display: none; }
       .launcher-label { display: none; }
@@ -1009,6 +1022,7 @@
         </button>
       </div>
       <section class="panel" id="asisten-panel" role="dialog" aria-labelledby="asisten-title" hidden data-ref="panel">
+        <div class="resize-grip" data-ref="grip" title="Tarik untuk ubah ukuran, klik dua kali untuk ukuran awal" aria-hidden="true"></div>
         <header class="header">
           <span class="avatar">${ICONS.kijang}</span>
           <div class="header-text">
@@ -1073,6 +1087,53 @@
   const root = shadow.querySelector('.root');
   const ref = {};
   for (const node of shadow.querySelectorAll('[data-ref]')) ref[node.dataset.ref] = node;
+
+  // Ukuran jendela chat bisa ditarik dari pojok kiri atas, dan diingat di browser ini.
+  (() => {
+    const KEY = 'sigi:ukuran-panel';
+    const clampSize = (w, h) => [
+      Math.round(Math.min(Math.max(w, 340), window.innerWidth - 32)),
+      Math.round(Math.min(Math.max(h, 420), window.innerHeight - 112)),
+    ];
+    const apply = (w, h) => {
+      const [cw, ch] = clampSize(w, h);
+      ref.panel.style.width = `${cw}px`;
+      ref.panel.style.height = `${ch}px`;
+      return [cw, ch];
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (Array.isArray(saved) && saved.length === 2) apply(saved[0], saved[1]);
+    } catch {
+      // penyimpanan browser tidak tersedia
+    }
+    let start = null;
+    ref.grip.addEventListener('pointerdown', (event) => {
+      const rect = ref.panel.getBoundingClientRect();
+      start = { x: event.clientX, y: event.clientY, w: rect.width, h: rect.height };
+      ref.grip.setPointerCapture(event.pointerId);
+      ref.panel.dataset.resizing = 'true';
+      event.preventDefault();
+    });
+    ref.grip.addEventListener('pointermove', (event) => {
+      if (!start) return;
+      apply(start.w - (event.clientX - start.x), start.h - (event.clientY - start.y));
+    });
+    const stop = () => {
+      if (!start) return;
+      start = null;
+      delete ref.panel.dataset.resizing;
+      const rect = ref.panel.getBoundingClientRect();
+      try { localStorage.setItem(KEY, JSON.stringify([rect.width, rect.height])); } catch { /* abaikan */ }
+    };
+    ref.grip.addEventListener('pointerup', stop);
+    ref.grip.addEventListener('pointercancel', stop);
+    ref.grip.addEventListener('dblclick', () => {
+      ref.panel.style.width = '';
+      ref.panel.style.height = '';
+      try { localStorage.removeItem(KEY); } catch { /* abaikan */ }
+    });
+  })();
 
   // Label "Tanya soal SPMB?" cuma sapaan singkat: hilang setelah 8 detik atau saat halaman digulir,
   // supaya tidak terus menutupi isi website sekolah di pojok kanan bawah.
