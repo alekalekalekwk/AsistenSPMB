@@ -2293,6 +2293,83 @@
   }
 
   // signal: widget ditutup atau panggilan diakhiri selagi menyambung.
+  /* Cadangan pengenal suara: kalau Deepgram menolak membuat token sementara (misalnya key di server tidak punya
+     izin /v1/auth/grant), mic tetap jalan memakai pengenal suara bawaan browser (Web Speech API, Chrome/Edge/Safari).
+     Bentuknya meniru WebSocket Deepgram (pesan Results dan UtteranceEnd), jadi alur dikte dan telepon tidak berubah. */
+  const BrowserSpeech = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  function browserSpeechSocket() {
+    const target = new EventTarget();
+    const recognition = new BrowserSpeech();
+    recognition.lang = 'id-ID';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    let readyState = WebSocket.OPEN;
+    let paused = false;
+    let running = false;
+    let utteranceTimer = null;
+    const emitMessage = (data) => target.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(data) }));
+    const start = () => {
+      if (running || paused || readyState !== WebSocket.OPEN) return;
+      try {
+        recognition.start();
+        running = true;
+      } catch {
+        // sudah berjalan
+      }
+    };
+    const finish = () => {
+      if (readyState === WebSocket.CLOSED) return;
+      readyState = WebSocket.CLOSED;
+      clearTimeout(utteranceTimer);
+      try { recognition.abort(); } catch { /* abaikan */ }
+      target.dispatchEvent(new Event('close'));
+    };
+    recognition.onresult = (event) => {
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        emitMessage({ type: 'Results', is_final: result.isFinal, channel: { alternatives: [{ transcript: result[0].transcript.trim() }] } });
+      }
+      // Diam sekitar 1 detik setelah kalimat final dianggap akhir giliran bicara (seperti utterance_end_ms Deepgram).
+      clearTimeout(utteranceTimer);
+      utteranceTimer = setTimeout(() => emitMessage({ type: 'UtteranceEnd' }), 1000);
+    };
+    recognition.onend = () => {
+      running = false;
+      // Chrome menghentikan pengenalan sendiri setelah hening; nyalakan lagi selama sambungan masih dipakai.
+      if (readyState === WebSocket.OPEN && !paused) setTimeout(start, 150);
+    };
+    recognition.onerror = (event) => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed' || event.error === 'audio-capture') finish();
+    };
+    start();
+    return {
+      get readyState() { return readyState; },
+      addEventListener: (...args) => target.addEventListener(...args),
+      removeEventListener: (...args) => target.removeEventListener(...args),
+      // Potongan audio MediaRecorder dan KeepAlive tidak dibutuhkan; CloseStream mengakhiri seperti di Deepgram.
+      send(data) {
+        if (typeof data === 'string' && data.includes('CloseStream')) {
+          try { recognition.stop(); } catch { /* abaikan */ }
+          setTimeout(finish, 600);
+        }
+      },
+      close: finish,
+      // Dipanggil saat Sigi bicara, supaya suara Sigi sendiri tidak ikut dikenali.
+      pause() {
+        paused = true;
+        running = false;
+        clearTimeout(utteranceTimer);
+        try { recognition.abort(); } catch { /* abaikan */ }
+      },
+      resume() {
+        paused = false;
+        start();
+      },
+      isBrowserSpeech: true,
+    };
+  }
+
   async function openDeepgramSocket(apiKey, signal) {
     let wsToken = apiKey;
     let authScheme = 'token';
@@ -2312,6 +2389,12 @@
       }
       const data = await resp.json().catch(() => null);
       if (!resp.ok || !data?.token) {
+        // Token Deepgram ditolak: pakai pengenal suara browser kalau ada.
+        if (BrowserSpeech && data?.error?.code === 'SIGI_VOICE_TOKEN_UNAVAILABLE') {
+          const note = shadow.querySelector('.call-note');
+          if (note) note.textContent = 'Suara kamu diubah jadi teks oleh pengenal suara browser.';
+          return browserSpeechSocket();
+        }
         throw new Error(describeSpeechError(resp.status, data));
       }
       wsToken = data.token;
@@ -2733,6 +2816,7 @@
   // Rekaman dijeda selama Sigi berpikir dan bicara, supaya suara Sigi sendiri tidak ikut terekam.
   function pauseListening() {
     if (call.recorder?.state === 'recording') call.recorder.pause();
+    call.socket?.pause?.();
   }
 
   function resumeListening() {
@@ -2741,6 +2825,7 @@
     call.turnEnded = false;
     state.callHeard = '';
     if (call.recorder?.state === 'paused') call.recorder.resume();
+    call.socket?.resume?.();
     setCallStatus('listening');
   }
 
