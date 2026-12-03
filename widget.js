@@ -239,7 +239,9 @@
     callSeconds: 0, // lama panggilan
     // Form "minta dihubungi panitia via WhatsApp". Hanya muncul kalau server Sigi punya database (Supabase).
     leadsEnabled: false,
-    lead: { status: 'hidden', name: '', whatsapp: '', interest: '', consent: false, error: '' }, // hidden | offer | form | sending | done | dismissed
+    // anchor: jumlah pesan di riwayat saat kartu muncul, jadi kartu tetap di posisi itu (tidak ikut turun ke bawah).
+    // null = di akhir percakapan, -1 = tidak ditampilkan lagi (misalnya setelah percakapan dimulai ulang).
+    lead: { status: 'hidden', name: '', whatsapp: '', interest: '', consent: false, error: '', anchor: null }, // hidden | offer | form | sending | done | dismissed
   };
 
   // Semua yang hidup selama merekam: WebSocket, mikrofon, perekam, timer, dan teks yang sudah terdengar.
@@ -1838,6 +1840,9 @@
       const items = [{ role: 'assistant', content: school.greeting, isGreeting: true }];
       for (const message of state.history) items.push(message);
 
+      // Kartu calon pendaftar disisipkan tepat setelah pesan ke-anchor, supaya tetap di tempat ia muncul.
+      const card = leadPlacement();
+      const anchorAt = card && Number.isInteger(state.lead.anchor) ? state.lead.anchor : null;
       const frag = document.createDocumentFragment();
       frag.append(dayPill('Hari ini'));
       for (let i = 0; i < items.length; i += 1) {
@@ -1858,11 +1863,14 @@
         });
         if (isRevealing) replyReveal.bodyEl = body;
         frag.append(row);
+        // items[0] adalah sapaan, jadi pesan riwayat ke-n ada di items[n].
+        if (card && anchorAt !== null && i === anchorAt) frag.append(card);
       }
+      if (card && (anchorAt === null || anchorAt >= items.length)) frag.append(card);
       ref.messages.replaceChildren(frag);
     }
-    if (!state.isLoadingConfig) {
-      const card = leadCard();
+    if (!state.isLoadingConfig && showWelcome) {
+      const card = leadPlacement();
       if (card) ref.messages.append(card);
     }
     if (state.isSending) ref.messages.append(typingRow());
@@ -1940,7 +1948,16 @@
   function maybeOfferLead(question) {
     if (!state.leadsEnabled || KIOSK || state.lead.status !== 'hidden') return;
     const answers = state.history.filter((m) => m.role === 'assistant').length;
-    if (answers >= 2 || (answers >= 1 && LEAD_INTENT.test(question))) state.lead.status = 'offer';
+    if (answers >= 2 || (answers >= 1 && LEAD_INTENT.test(question))) {
+      state.lead.status = 'offer';
+      state.lead.anchor = state.history.length;
+    }
+  }
+
+  // Kartu yang perlu digambar, atau null kalau disembunyikan.
+  function leadPlacement() {
+    if (state.lead.anchor === -1) return null;
+    return leadCard();
   }
 
   function setLead(patch) {
@@ -2982,7 +2999,9 @@
     state.history = [];
     greetingTime = '';
     state.error = '';
-    if (state.lead.status !== 'done') state.lead = { ...state.lead, status: 'hidden', error: '' };
+    // Setelah data terkirim, kartu terima kasih tidak dibawa ke percakapan baru (dan tawaran tidak muncul lagi).
+    if (state.lead.status === 'done') state.lead = { ...state.lead, anchor: -1 };
+    else state.lead = { ...state.lead, status: 'hidden', error: '', anchor: null };
     renderMessages();
     ref.status.textContent = 'Percakapan dimulai ulang.';
     ref.input.focus();
@@ -3154,6 +3173,7 @@
         return;
       }
       state.lead.status = 'form';
+      state.lead.anchor = state.history.length;
       setOpen(true);
       leadCardEl?.querySelector('input')?.focus();
     },
