@@ -974,8 +974,6 @@
     .lead .lead-consent { flex-direction: row; align-items: flex-start; gap: 8px; font-weight: 500; color: var(--ink-secondary); line-height: 1.45; }
     .lead .lead-consent input { width: 18px; height: 18px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--primary); }
     .lead-error { font-size: 12.5px; font-weight: 600; color: #991b1b; }
-    .lead-done { display: flex; align-items: flex-start; gap: 8px; }
-    .lead-done svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; color: #15803d; }
 
     @media (max-width: 480px) {
       .panel { inset: 0; width: auto; max-width: none; height: auto; border: 0; border-radius: 0; transform-origin: center bottom; animation: sigi-sheet-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -1990,7 +1988,7 @@
   // Kartu disimpan dan dipakai ulang selama statusnya sama, supaya isian tidak hilang saat pesan digambar ulang.
   function leadCard() {
     const { status } = state.lead;
-    if (!['offer', 'form', 'sending', 'done'].includes(status)) return null;
+    if (!['offer', 'form', 'sending'].includes(status)) return null;
     const key = `${status}|${state.lead.error}`;
     if (leadCardEl && leadCardStatus === key) return leadCardEl;
     leadCardStatus = key;
@@ -2059,18 +2057,6 @@
         submitLead();
       });
       card.append(form);
-    } else {
-      const done = make('div', 'lead-done');
-      const icon = make('span');
-      icon.innerHTML = ICONS.check;
-      const text = make('div');
-      text.append(
-        make('p', 'lead-title', `Terima kasih, ${state.lead.name.split(' ')[0]}!`),
-        make('p', 'lead-desc', `Panitia SPMB akan menghubungi lewat WhatsApp ${maskWhatsapp(state.lead.whatsapp)}. Sambil menunggu, silakan lanjut bertanya.`),
-      );
-      done.append(icon, text);
-      card.append(done);
-      card.setAttribute('role', 'status');
     }
     leadCardEl = card;
     return card;
@@ -2114,6 +2100,11 @@
         setLead({ status: 'form', error: data?.error?.message || `Gagal mengirim (kode ${response.status}). Coba lagi.` });
         return;
       }
+      const firstName = state.lead.name.trim().split(/\s+/)[0] || 'Kak';
+      state.history.push({
+        role: 'assistant',
+        content: `**Terima kasih, ${firstName}!**\n\nPanitia SPMB akan menghubungi lewat WhatsApp ${maskWhatsapp(state.lead.whatsapp)}. Sambil menunggu, silakan lanjut bertanya.`,
+      });
       setLead({ status: 'done', error: '' });
       ref.status.textContent = 'Data terkirim. Panitia akan menghubungi lewat WhatsApp.';
       emit('lead', { ok: true });
