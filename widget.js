@@ -437,6 +437,7 @@
     phoneOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><path d="M22 2 2 22"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+    bubbleTail: '<svg class="bubble-tail" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 1C6 8.5 4 12.5 0.6 15.1C0 15.6 0.4 16 1.2 16H11V1Z" fill="currentColor"/></svg>',
     chevronRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
     chevronDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
     alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
@@ -451,10 +452,10 @@
     .root {
       /* --primary, --on-primary, --accent, --on-accent diisi dari data sekolah oleh applySchool(). */
       --surface: #ffffff;
-      --canvas: #f8fafc;
-      --subtle: #f1f5f9;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
+      --canvas: color-mix(in srgb, var(--primary) 4.5%, #f3f5f8);
+      --subtle: color-mix(in srgb, var(--primary) 7%, #eef2f6);
+      --border: color-mix(in srgb, var(--primary) 11%, #e5e9f0);
+      --border-strong: color-mix(in srgb, var(--primary) 18%, #cbd5e1);
       --ink: #0f172a;
       --ink-secondary: #334155;
       --ink-muted: #526071;
@@ -462,7 +463,9 @@
       font-size: 14px; line-height: 1.5; color: var(--ink);
       -webkit-font-smoothing: antialiased;
     }
+    .root ::selection { background: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--ink); }
     button, input, textarea { font: inherit; color: inherit; }
+    input, textarea { caret-color: var(--primary); }
     button { cursor: pointer; }
     button:disabled { cursor: not-allowed; }
     :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -534,27 +537,37 @@
       0% { opacity: 0; transform: translate3d(0, 12px, 0); }
       100% { opacity: 1; transform: translate3d(0, 0, 0); }
     }
-    .panel:not([data-closing="true"]) .welcome-card {
-      animation: sigi-content-in 0.34s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
+    .panel:not([data-closing="true"]) .welcome-row {
+      animation: sigi-content-in 0.34s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .panel:not([data-closing="true"]) .prompts {
       animation: sigi-content-in 0.36s 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     .header {
+      position: relative; z-index: 2;
       display: flex; align-items: center; gap: 10px;
       padding: 12px 10px 12px 16px;
       background: var(--primary); color: var(--on-primary);
+      box-shadow: 0 2px 10px -4px rgb(15 23 42 / 0.24);
     }
     .avatar {
+      position: relative;
       width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center;
-      border-radius: 12px; background: #fff7ea; color: var(--on-accent);
+      border-radius: 50%; background: #fff7ea; color: var(--on-accent);
       box-shadow: inset 0 0 0 2px var(--accent);
     }
-    .avatar svg { width: 32px; height: 32px; }
+    .avatar::after {
+      content: "";
+      position: absolute; right: -1px; bottom: -1px;
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .avatar svg { width: 30px; height: 30px; }
     .header-text { flex: 1; min-width: 0; }
-    .title { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
-    .subtitle { font-size: 12px; opacity: 0.88; line-height: 1.3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .title { font-size: 14.5px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; }
+    .subtitle { font-size: 12px; color: color-mix(in srgb, var(--on-primary) 82%, transparent); line-height: 1.3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
     .header :focus-visible { outline-color: var(--on-primary); }
 
@@ -638,89 +651,145 @@
     /* Area percakapan */
     .messages-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--canvas); }
     .messages {
-      flex: 1; display: flex; flex-direction: column; gap: 14px;
-      overflow-y: auto; padding: 16px; scroll-behavior: smooth;
+      flex: 1; display: flex; flex-direction: column;
+      overflow-y: auto; padding: 14px 14px 18px; scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--primary) 22%, transparent) transparent;
+    }
+    .messages::-webkit-scrollbar { width: 6px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+    .messages::-webkit-scrollbar-thumb:hover {
+      background: color-mix(in srgb, var(--primary) 34%, transparent);
     }
 
-    /* Welcome card saat percakapan belum dimulai */
-    .welcome {
-      display: flex; flex-direction: column; gap: 14px;
+    /* Penanda hari di atas percakapan */
+    .day-pill {
+      align-self: center; margin-bottom: 14px;
+      padding: 3px 12px; border-radius: 999px;
+      background: color-mix(in srgb, var(--primary) 8%, #ffffff);
+      color: var(--ink-secondary);
+      font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em;
     }
-    .welcome-card {
-      padding: 16px; border: 1px solid var(--border); border-radius: 18px;
-      background: var(--surface); box-shadow: 0 2px 10px -4px rgb(15 23 42 / 0.06);
-    }
-    .welcome-badge {
-      display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px;
-    }
-    .welcome-icon {
-      width: 28px; height: 28px; display: grid; place-items: center;
-      border-radius: 9px; background: #fff7ea; border: 1px solid var(--border);
-    }
-    .welcome-icon svg { width: 24px; height: 24px; }
-    .welcome-name { font-size: 12.5px; font-weight: 700; color: var(--ink-secondary); }
-    .welcome-text { font-size: 14.5px; line-height: 1.55; color: var(--ink); }
 
-    .prompts { display: flex; flex-direction: column; gap: 8px; }
-    .prompts-label { font-size: 12px; font-weight: 600; color: var(--ink-muted); padding: 0 2px; }
+    /* Saran pertanyaan cepat berbentuk chip balasan */
+    .prompts {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 7px;
+      margin-top: 14px; padding-left: 36px;
+    }
+    .prompts-label {
+      font-size: 11.5px; font-weight: 600; color: var(--ink-muted);
+      padding-right: 4px;
+    }
     .prompt-btn {
-      width: 100%; min-height: 44px; padding: 10px 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      border: 1px solid var(--border); border-radius: 13px;
+      max-width: 100%; min-height: 40px; padding: 9px 14px;
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+      border-radius: 18px 18px 5px 18px;
       background: var(--surface); color: var(--ink);
-      font-size: 13.5px; font-weight: 500; text-align: left;
-      box-shadow: 0 1px 2px rgb(15 23 42 / 0.03);
-      transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+      font-size: 13.5px; font-weight: 500; line-height: 1.35; text-align: left;
+      box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
     }
     .prompt-btn:hover {
-      background: color-mix(in srgb, var(--primary) 5%, #ffffff);
-      border-color: color-mix(in srgb, var(--primary) 34%, var(--border));
+      background: color-mix(in srgb, var(--primary) 6%, #ffffff);
+      border-color: color-mix(in srgb, var(--primary) 48%, var(--border));
+      box-shadow: 0 3px 8px -2px rgb(15 23 42 / 0.1);
+      transform: translateY(-1px);
     }
-    .prompt-btn:active { transform: scale(0.99); }
-    .prompt-btn svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--ink-muted); transition: transform 0.14s ease, color 0.14s ease; }
+    .prompt-btn:active { transform: translateY(0) scale(0.985); }
+    .prompt-btn svg { width: 15px; height: 15px; flex-shrink: 0; color: var(--ink-muted); transition: transform 0.14s ease, color 0.14s ease; }
     .prompt-btn:hover svg { color: var(--primary); transform: translateX(2px); }
 
-    /* Gelembung percakapan */
+    /* Gelembung percakapan (bubble chat + ekor melengkung + pengelompokan pesan) */
     .row { display: flex; align-items: flex-end; gap: 8px; }
+    .row + .row { margin-top: 12px; }
+    .row.grouped { margin-top: 4px; }
     .row.user { justify-content: flex-end; }
     .mini-avatar {
       width: 28px; height: 28px; flex-shrink: 0; display: grid; place-items: center;
-      border-radius: 10px; background: #fff7ea; border: 1px solid var(--border);
-      margin-bottom: 2px;
+      border-radius: 50%; background: #fff7ea;
+      box-shadow: 0 1px 2px rgb(15 23 42 / 0.08), inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, var(--border));
+      margin-bottom: 1px;
     }
-    .mini-avatar svg { width: 24px; height: 24px; }
-    .msg-col { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 84%; min-width: 0; }
-    .row.user .msg-col { align-items: flex-end; }
+    .mini-avatar svg { width: 22px; height: 22px; }
+    .avatar-spacer { width: 28px; height: 1px; flex-shrink: 0; }
+    .msg-col { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 82%; min-width: 0; }
+    .row.user .msg-col { align-items: flex-end; max-width: 80%; }
+    .sender-label {
+      font-size: 11.5px; font-weight: 600; color: var(--ink-muted);
+      padding-left: 6px; margin-bottom: 1px;
+    }
     .bubble {
-      position: relative; max-width: 100%; padding: 10px 14px;
-      border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55;
+      position: relative; max-width: 100%; padding: 10px 14px 8px;
+      border-radius: 18px; white-space: pre-wrap; overflow-wrap: anywhere;
+      font-size: 14px; line-height: 1.55;
     }
-    .row.user .bubble {
-      border-bottom-right-radius: 5px;
-      background: var(--primary); color: var(--on-primary);
+    .bubble-body { position: relative; z-index: 1; }
+    .bubble-tail {
+      position: absolute; bottom: 0; left: -6px;
+      width: 12px; height: 16px; pointer-events: none; z-index: 0;
     }
     .row.bot .bubble {
-      border: 1px solid var(--border); border-bottom-left-radius: 5px;
       background: var(--surface); color: var(--ink);
-      box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+      filter: drop-shadow(0 1px 2px rgb(15 23 42 / 0.07)) drop-shadow(0 2px 6px rgb(15 23 42 / 0.03));
     }
-    .row-enter { animation: sigi-bubble-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-    @keyframes sigi-bubble-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .row.bot .bubble-tail { color: var(--surface); }
+    .row.bot.group-mid .bubble { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+    .row.bot.group-first:not(.group-last) .bubble { border-bottom-left-radius: 8px; }
+    .row.bot.group-last:not(.group-first) .bubble { border-top-left-radius: 8px; }
+    .row.bot.group-last .bubble { border-bottom-left-radius: 4px; }
+
+    .row.user .bubble {
+      background: var(--primary); color: var(--on-primary);
+      filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--primary) 24%, transparent));
+    }
+    .row.user .bubble-tail {
+      left: auto; right: -6px; transform: scaleX(-1);
+      color: var(--primary);
+    }
+    .row.user.group-mid .bubble { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+    .row.user.group-first:not(.group-last) .bubble { border-bottom-right-radius: 8px; }
+    .row.user.group-last:not(.group-first) .bubble { border-top-right-radius: 8px; }
+    .row.user.group-last .bubble { border-bottom-right-radius: 4px; }
+    .row.user .bubble ::selection { background: color-mix(in srgb, var(--accent) 70%, transparent); color: var(--on-accent); }
+
+    .bubble-meta {
+      position: relative; z-index: 1;
+      display: flex; align-items: center; justify-content: flex-end; gap: 4px;
+      margin-top: 4px; font-size: 10.5px; font-weight: 500; line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+    }
+    .row.user .bubble-meta {
+      color: color-mix(in srgb, var(--on-primary) 76%, transparent);
+    }
+
+    .bubble.is-typing {
+      padding: 11px 16px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    .row-enter { animation: sigi-bubble-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes sigi-bubble-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
     .stream-tok { animation: sigi-tok-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
     @keyframes sigi-tok-in { from { opacity: 0; } to { opacity: 1; } }
     .md [hidden], .stream-tok[hidden] { display: none; }
 
-    .msg-actions { display: flex; align-items: center; gap: 4px; padding-left: 2px; }
+    .msg-actions { display: flex; align-items: center; gap: 4px; padding-left: 4px; margin-top: 1px; }
     .copy-btn {
-      min-width: 28px; min-height: 28px; padding: 3px 6px; justify-content: center;
+      min-height: 26px; padding: 2px 8px; justify-content: center;
       display: inline-flex; align-items: center; gap: 5px;
-      border: 0; border-radius: 8px; background: transparent;
-      color: var(--ink-muted); font-size: 12px; font-weight: 500;
+      border: 0; border-radius: 999px; background: transparent;
+      color: var(--ink-muted); font-size: 11.5px; font-weight: 600;
       transition: background 0.14s ease, color 0.14s ease;
     }
-    .copy-btn:hover { background: var(--subtle); color: var(--ink); }
+    .copy-btn:hover { background: color-mix(in srgb, var(--primary) 8%, #ffffff); color: var(--ink); }
     .copy-btn[data-copied="true"] { color: #15803d; }
-    .copy-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .copy-btn svg { width: 12.5px; height: 12.5px; flex-shrink: 0; }
 
     /* Skeleton loading saat mengambil data dari server/database atau menunggu balasan AI */
     .skel {
@@ -740,11 +809,15 @@
       100% { background-position: -200% 0; }
     }
     .skel-reply { display: flex; flex-direction: column; gap: 8px; width: 224px; max-width: 100%; padding: 4px 0; }
-    .msg-loading { display: inline-flex; align-items: center; justify-content: center; min-height: 24px; color: var(--ink); }
+    .msg-loading { display: inline-flex; align-items: center; justify-content: center; min-height: 22px; color: var(--primary); }
     .msg-loading svg { display: block; width: 24px; height: 24px; }
     .skel-line { height: 11px; }
-    .skel-stack { display: flex; flex-direction: column; gap: 10px; }
-    .skel-prompt { height: 44px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; padding: 0 14px; }
+    .skel-stack { display: flex; flex-direction: column; gap: 9px; }
+    .skel-prompt {
+      height: 40px; border-radius: 18px 18px 5px 18px;
+      border: 1px solid var(--border); background: var(--surface);
+      display: flex; align-items: center; padding: 0 14px;
+    }
 
     .md { white-space: normal; }
     .md > * + * { margin-top: 8px; }
@@ -755,8 +828,9 @@
     .md a { color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 
     .error {
+      margin-top: 12px;
       display: flex; align-items: flex-start; gap: 8px;
-      padding: 10px 12px; border: 1px solid #fecaca; border-radius: 13px;
+      padding: 10px 12px; border: 1px solid #fecaca; border-radius: 14px;
       background: #fef2f2; color: #991b1b; font-size: 13px; line-height: 1.45;
     }
     .error svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
@@ -789,8 +863,8 @@
     .composer { padding: 10px 12px 6px; border-top: 1px solid var(--border); background: var(--surface); }
     .composer-box {
       display: flex; align-items: flex-end; gap: 4px;
-      padding: 4px 4px 4px 14px;
-      border: 1px solid var(--border-strong); border-radius: 18px;
+      padding: 5px 5px 5px 16px;
+      border: 1px solid var(--border-strong); border-radius: 24px;
       background: var(--canvas);
       transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
     }
@@ -799,15 +873,15 @@
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
     }
     .composer textarea {
-      flex: 1; min-width: 0; min-height: 44px; max-height: 120px;
-      padding: 11px 4px 11px 0; border: 0; background: transparent;
+      flex: 1; min-width: 0; min-height: 40px; max-height: 120px;
+      padding: 9px 4px 9px 0; border: 0; background: transparent;
       color: var(--ink); line-height: 1.45; resize: none; outline: none;
     }
     .composer textarea::placeholder { color: var(--ink-muted); }
 
     .mic {
-      width: 40px; height: 44px; flex-shrink: 0; display: grid; place-items: center;
-      border: 0; border-radius: 13px; background: transparent; color: var(--ink-secondary);
+      width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center;
+      border: 0; border-radius: 999px; background: transparent; color: var(--ink-secondary);
       transition: background 0.14s ease, color 0.14s ease;
     }
     .mic:hover:not(:disabled) { background: var(--subtle); color: var(--primary); }
@@ -821,13 +895,13 @@
     .mic:disabled { color: #94a3b8; background: transparent; }
 
     .send {
-      width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center;
-      border: 0; border-radius: 13px; background: var(--accent); color: var(--on-accent);
+      width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center;
+      border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent);
       transition: filter 0.14s ease, transform 0.12s ease;
     }
     .send:hover:not(:disabled) { filter: brightness(0.95); }
-    .send:active:not(:disabled) { transform: scale(0.96); }
-    .send svg { width: 19px; height: 19px; }
+    .send:active:not(:disabled) { transform: scale(0.95); }
+    .send svg { width: 18px; height: 18px; }
     .send:disabled { background: var(--border); color: #64748b; }
     .composer[hidden], .call-bar[hidden], .call-heard[hidden] { display: none; }
 
@@ -869,9 +943,9 @@
 
     /* Kartu "minta dihubungi panitia via WhatsApp" */
     .lead {
-      margin-left: 36px; padding: 14px; border-radius: 16px;
-      border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
-      background: var(--surface); box-shadow: 0 2px 10px -4px rgb(15 23 42 / 0.08);
+      margin-top: 12px; margin-left: 36px; padding: 14px; border-radius: 18px;
+      background: var(--surface);
+      box-shadow: 0 2px 10px -3px rgb(15 23 42 / 0.1), 0 1px 2px rgb(15 23 42 / 0.05);
     }
     .lead-title { font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.35; }
     .lead-desc { margin-top: 3px; font-size: 12.5px; color: var(--ink-muted); line-height: 1.45; }
@@ -916,7 +990,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .panel, .panel[data-closing="true"], .welcome-card, .prompts, .typing span, .row-enter, .stream-tok, .skel, .skel-on-primary { animation: none; }
+      .panel, .panel[data-closing="true"], .welcome-row, .prompts, .typing span, .row-enter, .stream-tok, .skel, .skel-on-primary { animation: none; }
       .skel { background: #e2e8f0; }
       .skel-on-primary { background: color-mix(in srgb, var(--on-primary) 24%, transparent); }
       .messages { scroll-behavior: auto; }
@@ -1217,6 +1291,25 @@
     helper.remove();
   }
 
+  const messageTimes = new WeakMap();
+  let greetingTime = '';
+
+  function formatClock(date = new Date()) {
+    const hh = String(date.getHours()).padStart(2, '0');
+    const mm = String(date.getMinutes()).padStart(2, '0');
+    return `${hh}.${mm}`;
+  }
+
+  function timeFor(entry) {
+    if (!entry || typeof entry !== 'object') return '';
+    if (!messageTimes.has(entry)) messageTimes.set(entry, formatClock());
+    return messageTimes.get(entry);
+  }
+
+  function dayPill(text = 'Hari ini') {
+    return make('p', 'day-pill', text);
+  }
+
   function miniAvatar() {
     const avatar = make('span', 'mini-avatar');
     avatar.innerHTML = ICONS.kijang; // gambar statis, bukan teks dari AI
@@ -1230,7 +1323,7 @@
     button.title = 'Salin jawaban';
     const icon = make('span');
     icon.innerHTML = ICONS.copy;
-    const label = make('span', 'sr-only', 'Salin');
+    const label = make('span', '', 'Salin');
     button.append(icon, label);
     let timer = null;
     button.addEventListener('click', async () => {
@@ -1253,21 +1346,53 @@
     return button;
   }
 
-  function messageRow(role, text, { allowCopy = false, contentFragment = null, animateEnter = false } = {}) {
+  function messageRow(role, text, {
+    allowCopy = false,
+    contentFragment = null,
+    animateEnter = false,
+    isFirstInGroup = true,
+    isLastInGroup = true,
+    grouped = false,
+    time = '',
+    extraClass = '',
+  } = {}) {
     const isUser = role === 'user';
-    const row = make('div', `row ${isUser ? 'user' : 'bot'}${animateEnter ? ' row-enter' : ''}`);
+    const classes = ['row', isUser ? 'user' : 'bot'];
+    if (grouped) classes.push('grouped');
+    if (isFirstInGroup) classes.push('group-first');
+    if (isLastInGroup) classes.push('group-last');
+    if (!isFirstInGroup && !isLastInGroup) classes.push('group-mid');
+    if (animateEnter) classes.push('row-enter');
+    if (extraClass) classes.push(extraClass);
+
+    const row = make('div', classes.join(' '));
     const col = make('div', 'msg-col');
+    if (!isUser && isFirstInGroup) {
+      col.append(make('span', 'sender-label', 'Asisten SPMB'));
+    }
+
     const bubble = make('div', 'bubble');
+    if (isLastInGroup) {
+      const tail = make('span');
+      tail.innerHTML = ICONS.bubbleTail;
+      bubble.append(tail.firstElementChild);
+    }
     // Label untuk pembaca layar, lalu isinya. Pesan pengguna tetap teks biasa (text node);
     // jawaban asisten ditampilkan sebagai Markdown sederhana lewat renderMarkdown (juga tanpa innerHTML).
     bubble.append(make('span', 'sr-only', isUser ? 'Kamu: ' : 'Asisten: '));
     let body = null;
     if (isUser) {
-      bubble.append(document.createTextNode(text));
+      const textWrap = make('div', 'bubble-body');
+      textWrap.append(document.createTextNode(text));
+      bubble.append(textWrap);
     } else {
-      body = make('div', 'md');
+      body = make('div', 'bubble-body md');
       body.append(contentFragment || renderMarkdown(text));
       bubble.append(body);
+    }
+    if (time) {
+      const meta = make('span', 'bubble-meta', time);
+      bubble.append(meta);
     }
     col.append(bubble);
     if (!isUser && allowCopy) {
@@ -1275,22 +1400,23 @@
       actions.append(copyButton(text));
       col.append(actions);
     }
-    if (!isUser) row.append(miniAvatar());
+    if (!isUser) {
+      row.append(isLastInGroup ? miniAvatar() : make('span', 'avatar-spacer'));
+    }
     row.append(col);
     return { row, body };
   }
 
   function welcomeBlock(suggestions) {
-    const wrap = make('div', 'welcome');
-    const card = make('div', 'welcome-card');
-    const badge = make('div', 'welcome-badge');
-    const icon = make('span', 'welcome-icon');
-    icon.innerHTML = ICONS.kijang;
-    badge.append(icon, make('span', 'welcome-name', `Asisten SPMB · ${school.schoolName}`));
-    const greeting = make('div', 'welcome-text md');
-    greeting.append(renderMarkdown(school.greeting));
-    card.append(badge, greeting);
-    wrap.append(card);
+    const frag = document.createDocumentFragment();
+    if (!greetingTime) greetingTime = formatClock();
+    frag.append(
+      dayPill('Hari ini'),
+      messageRow('assistant', school.greeting, {
+        time: greetingTime,
+        extraClass: 'welcome-row',
+      }).row,
+    );
 
     if (suggestions.length > 0) {
       const list = make('div', 'prompts');
@@ -1307,9 +1433,9 @@
         });
         list.append(btn);
       }
-      wrap.append(list);
+      frag.append(list);
     }
-    return wrap;
+    return frag;
   }
 
   function errorBanner(message) {
@@ -1329,21 +1455,39 @@
   }
 
   function welcomeSkeleton() {
-    const wrap = make('div', 'welcome');
+    const wrap = make('div');
+    wrap.style.display = 'flex';
+    wrap.style.flexDirection = 'column';
     wrap.setAttribute('aria-busy', 'true');
     wrap.append(make('p', 'sr-only', 'Memuat informasi sekolah dari server Sigi...'));
 
-    const card = make('div', 'welcome-card skel-stack');
-    const head = make('div', 'welcome-badge');
-    head.append(makeSkel('28px', '28px'), makeSkel('150px', '12px'));
-    card.append(head, makeSkel('96%', '12px'), makeSkel('82%', '12px'), makeSkel('58%', '12px'));
-    wrap.append(card);
+    const pill = makeSkel('68px', '22px');
+    pill.style.alignSelf = 'center';
+    pill.style.borderRadius = '999px';
+    pill.style.marginBottom = '14px';
+    wrap.append(pill);
+
+    const row = make('div', 'row bot group-first group-last');
+    const av = makeSkel('28px', '28px');
+    av.style.borderRadius = '50%';
+    av.style.flexShrink = '0';
+    const col = make('div', 'msg-col');
+    col.style.width = '78%';
+    col.append(makeSkel('88px', '10px'));
+    const bubble = make('div', 'bubble skel-stack');
+    bubble.style.width = '100%';
+    bubble.append(makeSkel('96%', '12px'), makeSkel('84%', '12px'), makeSkel('56%', '12px'));
+    col.append(bubble);
+    row.append(av, col);
+    wrap.append(row);
 
     const list = make('div', 'prompts');
-    list.append(makeSkel('108px', '11px'));
-    for (const width of ['68%', '56%', '74%']) {
+    list.append(makeSkel('108px', '10px'));
+    for (const width of ['210px', '175px', '235px']) {
       const item = make('div', 'skel-prompt');
-      item.append(makeSkel(width, '12px'));
+      item.style.width = width;
+      item.style.maxWidth = '100%';
+      item.append(makeSkel('85%', '12px'));
       list.append(item);
     }
     wrap.append(list);
@@ -1351,12 +1495,15 @@
   }
 
   function typingRow() {
-    const row = make('div', 'row bot');
+    const row = make('div', 'row bot group-first group-last row-enter');
     const col = make('div', 'msg-col');
-    const bubble = make('div', 'bubble');
+    const bubble = make('div', 'bubble is-typing');
+    const tail = make('span');
+    tail.innerHTML = ICONS.bubbleTail;
+    bubble.append(tail.firstElementChild);
     bubble.setAttribute('aria-busy', 'true');
     bubble.setAttribute('role', 'status');
-    const loader = make('span', 'msg-loading');
+    const loader = make('span', 'msg-loading bubble-body');
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
     loader.innerHTML = reduced ? ICONS.messageLoadingStatic : ICONS.messageLoading; // ikon statis, bukan teks dari AI
     bubble.append(make('span', 'sr-only', 'Asisten sedang menulis jawaban'), loader);
@@ -1687,17 +1834,32 @@
     } else if (showWelcome) {
       ref.messages.replaceChildren(welcomeBlock(suggestions));
     } else {
-      ref.messages.replaceChildren(messageRow('assistant', school.greeting).row);
-      for (const message of state.history) {
-        const isRevealing = replyReveal?.entry === message;
+      if (!greetingTime) greetingTime = formatClock();
+      const items = [{ role: 'assistant', content: school.greeting, isGreeting: true }];
+      for (const message of state.history) items.push(message);
+
+      const frag = document.createDocumentFragment();
+      frag.append(dayPill('Hari ini'));
+      for (let i = 0; i < items.length; i += 1) {
+        const message = items[i];
+        const prev = items[i - 1];
+        const next = items[i + 1];
+        const isFirstInGroup = !prev || prev.role !== message.role;
+        const isLastInGroup = !next || next.role !== message.role;
+        const isRevealing = !message.isGreeting && replyReveal?.entry === message;
         const { row, body } = messageRow(message.role, message.content, {
-          allowCopy: message.role === 'assistant' && !isRevealing,
+          allowCopy: !message.isGreeting && message.role === 'assistant' && !isRevealing,
           contentFragment: isRevealing ? replyReveal.fragment : null,
           animateEnter: isRevealing,
+          isFirstInGroup,
+          isLastInGroup,
+          grouped: !isFirstInGroup,
+          time: message.isGreeting ? greetingTime : timeFor(message),
         });
         if (isRevealing) replyReveal.bodyEl = body;
-        ref.messages.append(row);
+        frag.append(row);
       }
+      ref.messages.replaceChildren(frag);
     }
     if (!state.isLoadingConfig) {
       const card = leadCard();
@@ -2818,6 +2980,7 @@
     state.conversationId = createUuid();
     state.openedTracked = false;
     state.history = [];
+    greetingTime = '';
     state.error = '';
     if (state.lead.status !== 'done') state.lead = { ...state.lead, status: 'hidden', error: '' };
     renderMessages();
