@@ -49,6 +49,11 @@ key Netra dan Deepgram diketik di halaman.
 Widget hanya mengenali server Sigi di `localhost`, `127.0.0.1`, dan `*.vercel.app`. Di domain lain, pakai mode embed.
 </Callout>
 
+## Ukuran jendela
+
+Di desktop, ukuran jendela chat bisa ditarik dari pegangan di pojok kiri atas. Ukurannya diingat di browser itu
+(`localStorage`). Klik dua kali pegangan untuk kembali ke ukuran awal. Di HP, jendela chat selalu penuh layar.
+
 ## JavaScript API
 
 `window.SigiWidget` (nama lama `window.AsistenSPMBWidget` tetap ada):
@@ -57,7 +62,7 @@ Widget hanya mengenali server Sigi di `localhost`, `127.0.0.1`, dan `*.vercel.ap
 | :-- | :-- |
 | `open()` / `close()` | Membuka atau menutup jendela chat |
 | `ask(pertanyaan)` | Membuka widget lalu langsung mengirim pertanyaan |
-| `call({ open })` | Mulai telepon. `open: false` tanpa membuka jendela (dipakai mode kios) |
+| `call({ open })` | Mulai telepon. `open: false` tanpa membuka jendela (dipakai mode kios). Di mode embed, kalau konfigurasi gagal dimuat atau fitur suara mati, tidak menelepon dan mengirim event `sigi:error` |
 | `hangUp()` | Mengakhiri telepon |
 | `requestContact()` | Menampilkan form WhatsApp calon pendaftar |
 | `refresh()` | Memuat ulang data sekolah |

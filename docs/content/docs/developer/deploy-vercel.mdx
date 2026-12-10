@@ -19,7 +19,7 @@ Di [vercel.com/new](https://vercel.com/new), masuk dengan GitHub lalu import rep
 | Variabel | Wajib | Keterangan |
 | :-- | :-- | :-- |
 | `NETRA_API_KEY` | Ya | Key Netra untuk jawaban AI. |
-| `SIGI_PASSWORD` | Ya | Password demo Sigi (widget tanpa `data-key`, playground, kios), minimal 12 karakter. Kalau kosong, API demo menolak semua permintaan. API v1, akun, dan dashboard tidak memakai password ini, kecuali menu Uji chatbot. |
+| `SIGI_PASSWORD` | Ya | Password demo Sigi untuk widget tanpa `data-key` dan playground, minimal 12 karakter. Kalau kosong, API demo hanya bisa dipakai akun sekolah yang sudah masuk. API v1, akun, dashboard, halaman demo, dan kios (memakai `data-key`) tidak memakai password ini. |
 | `DEEPGRAM_API_KEY` | Untuk suara | Mic, suara jawaban, dan telepon. |
 | `SUPABASE_URL` | Untuk akun sekolah | Project URL Supabase, `https://xxxx.supabase.co`. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Untuk akun sekolah | Key admin Supabase (JWT `service_role` atau `sb_secret_...`). Hanya untuk server. |

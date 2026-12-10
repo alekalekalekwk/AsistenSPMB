@@ -1,12 +1,12 @@
 ---
 title: API demo
-description: Endpoint untuk widget tanpa data-key, playground, dan kios.
+description: Endpoint untuk widget tanpa data-key, playground, dan Uji chatbot di dashboard.
 ---
 
 API ini dipakai halaman demo Sigi sendiri. Untuk sekolah, pakai [API v1](/docs/api/v1).
 
-- Di **Vercel**, semua endpoint di bawah butuh cookie `__Host-sigi` dari `POST /api/login`. Tanpa cookie:
-  `401 SIGI_LOGIN`.
+- Di **Vercel**, semua endpoint di bawah butuh cookie `__Host-sigi` dari `POST /api/login`, atau cookie akun
+  sekolah `sigi_session` yang bukan akun demo. Tanpa keduanya: `401 SIGI_LOGIN`.
 - Di **server lokal**, tidak perlu password.
 - Hanya menerima permintaan dari halaman Sigi sendiri (`403 SIGI_BAD_ORIGIN`). Tidak memakai kuota sekolah.
 

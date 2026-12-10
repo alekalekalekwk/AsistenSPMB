@@ -131,7 +131,8 @@ Token hanya perlu sah saat menyambung; sambungannya tetap hidup sesudahnya.
 
 <Callout type="warn" title="Izin key Deepgram">
 Token dibuat lewat Deepgram `/v1/auth/grant`, yang menurut dokumentasi Deepgram butuh key berizin **Member** atau
-lebih tinggi. Key berizin lebih rendah menghasilkan `502 SIGI_VOICE_TOKEN_UNAVAILABLE`.
+lebih tinggi. Key berizin lebih rendah menghasilkan `502 SIGI_VOICE_TOKEN_UNAVAILABLE`. Widget lalu otomatis
+memakai pengenal suara browser (Web Speech API) kalau browser punya.
 </Callout>
 
 Error: `503 SIGI_NO_KEY`, `502 SIGI_VOICE_TOKEN_UNAVAILABLE`, `502 SIGI_DEEPGRAM_UNREACHABLE`.

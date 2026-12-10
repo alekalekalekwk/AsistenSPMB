@@ -282,7 +282,7 @@
             <a href="login.html#daftar" class="btn btn-primary">Daftarkan sekolah</a>
             <a href="demo-wikrama.html" class="btn btn-light">Coba demo SMK Wikrama</a>
           </div>
-          <p class="mt-4 text-sm text-muted [text-shadow:0_0_14px_#fff,0_0_6px_#fff,0_0_2px_#fff]">Mulai Rp500 ribu per bulan per sekolah, dibayar tahunan.</p>
+          <p class="mt-4 text-sm text-muted [text-shadow:0_0_14px_#fff,0_0_6px_#fff,0_0_2px_#fff]">Mulai Rp400 ribu per bulan per sekolah, dengan pembayaran tahunan.</p>
         </div>
 
         <!-- Maskot Sigi: kijang (Bogor) melambai sekali saat halaman dibuka, dan lagi saat disentuh/dilewati kursor. -->
@@ -830,7 +830,7 @@
     <!-- Harga: tiga paket. Paket Suara sengaja dekat harganya dengan Lengkap, supaya selisih Rp50 ribu untuk Telepon Sigi terasa kecil. -->
     <section id="harga" aria-labelledby="harga-title" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-32">
       <h2 id="harga-title" class="h2 text-center">Pilih paket untuk sekolah Anda.</h2>
-      <p class="mx-auto mt-4 max-w-xl text-center text-muted">Harga per sekolah per bulan, dibayar tahunan.</p>
+      <p class="mx-auto mt-4 max-w-xl text-center text-muted">Harga per sekolah per bulan. Bayar tahunan lebih hemat 20%.</p>
       
       <!-- Toggle Monthly/Annual -->
       <div class="mt-8 flex flex-col items-center gap-3">
@@ -978,7 +978,7 @@
           <button type="button" class="btn btn-primary mt-8" data-paket="lengkap">Pilih Lengkap</button>
         </article>
       </div>
-      <p class="mt-8 text-center text-muted">Pilih paket tahunan dan hemat <strong class="text-ink">20%</strong> — cuma tambah <strong class="text-ink">Rp40 ribu/bulan</strong> dari Paket Suara untuk Telepon Sigi dan mode kios.</p>
+      <p class="mt-8 text-center text-muted">Pilih paket tahunan dan hemat <strong class="text-ink">20%</strong>. Cuma tambah <strong class="text-ink">Rp40 ribu/bulan</strong> dari Paket Suara untuk Telepon Sigi dan mode kios.</p>
       <div class="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
         <a href="demo-wikrama.html" class="btn btn-line">Coba demo dulu</a>
         <a id="cta-whatsapp" hidden target="_blank" rel="noopener" class="btn btn-line">Hubungi kami di WhatsApp</a>
@@ -1036,7 +1036,7 @@
         </details>
         <details class="group">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-semibold text-ink">Berapa biayanya?<span class="text-xl text-muted transition group-open:rotate-45" aria-hidden="true">+</span></summary>
-          <p class="-mt-2 pb-5 text-muted">Ada tiga paket per sekolah, dibayar tahunan: Dasar Rp500 ribu, Suara Rp650 ribu, dan Lengkap Rp700 ribu per bulan. Lihat isi tiap paket di bagian Harga.</p>
+          <p class="-mt-2 pb-5 text-muted">Ada tiga paket per sekolah: Dasar Rp500 ribu, Suara Rp650 ribu, dan Lengkap Rp700 ribu per bulan. Dengan pembayaran tahunan, hemat 20% menjadi Rp400 ribu, Rp520 ribu, dan Rp560 ribu per bulan. Lihat isi tiap paket di bagian Harga.</p>
         </details>
       </div>
     </section>
@@ -1423,7 +1423,7 @@
             ? `${totalSchools} sekolah terdaftar di ${totalProvinces} provinsi · Klik provinsi untuk memperbesar`
             : `${totalSchools} sekolah terdaftar di ${totalProvinces} provinsi · Klik provinsi untuk memperbesar`;
           pill.append(dot, document.createTextNode(text));
-          mapEl.caption.textContent = 'Setiap titik adalah daratan Indonesia. Titik hijau menandakan provinsi aktif — arahkan kursor atau klik untuk melihat persebaran kotanya.';
+          mapEl.caption.textContent = 'Setiap titik adalah daratan Indonesia. Titik hijau menandakan provinsi aktif. Arahkan kursor atau klik untuk melihat persebaran kotanya.';
         }
         mapEl.summary.replaceChildren(pill);
       }
