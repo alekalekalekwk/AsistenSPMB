@@ -38,6 +38,11 @@
   // halaman sendiri yang menampilkan percakapan lewat event sigi:* dan memulai telepon lewat SigiWidget.call({ open: false }).
   // Panel widget baru muncul kalau dibuka (misalnya untuk mengisi password atau API key).
   const KIOSK = document.currentScript?.dataset.mode === 'kiosk';
+  // Dashboard menunda cek /api/status sampai tahu akun yang login, supaya form password tidak sempat muncul.
+  const DEFER_SERVER_CHECK = window.SigiConfig?.deferServerCheck === true;
+  // Keterangan di bar telepon, tergantung pengenal suara yang sedang dipakai.
+  const DEEPGRAM_NOTE = 'Suara kamu dikirim ke Deepgram untuk diubah jadi teks.';
+  const BROWSER_SPEECH_NOTE = 'Suara kamu diubah jadi teks oleh pengenal suara browser.';
 
   const API_URL = 'https://api.netra.sh/v1/chat/completions';
   const MODEL = config?.model || 'deepseek/deepseek-v4.1-flash';
@@ -521,7 +526,7 @@
     .panel[hidden] { display: none; }
     /* Pegangan di pojok kiri atas untuk mengubah ukuran jendela chat (panel menempel di kanan bawah). */
     .resize-grip {
-      position: absolute; left: 0; top: 0; z-index: 2; width: 22px; height: 22px;
+      position: absolute; left: 0; top: 0; z-index: 3; width: 22px; height: 22px;
       cursor: nwse-resize; touch-action: none; border-top-left-radius: 22px;
       background:
         linear-gradient(135deg, transparent 38%, color-mix(in srgb, var(--on-primary) 55%, transparent) 38%, color-mix(in srgb, var(--on-primary) 55%, transparent) 46%, transparent 46%,
@@ -571,17 +576,10 @@
       border-radius: 50%; background: #fff7ea; color: var(--on-accent);
       box-shadow: inset 0 0 0 2px var(--accent);
     }
-    .avatar::after {
-      content: "";
-      position: absolute; right: -1px; bottom: -1px;
-      width: 10px; height: 10px; border-radius: 50%;
-      background: #22c55e;
-      box-shadow: 0 0 0 2px var(--primary);
-    }
     .avatar svg { width: 30px; height: 30px; }
     .header-text { flex: 1; min-width: 0; }
     .title { font-size: 14.5px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; }
-    .subtitle { font-size: 12px; color: color-mix(in srgb, var(--on-primary) 82%, transparent); line-height: 1.3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .subtitle { font-size: 12px; color: color-mix(in srgb, var(--on-primary) 92%, transparent); line-height: 1.3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
     .header :focus-visible { outline-color: var(--on-primary); }
 
@@ -1066,7 +1064,7 @@
             </div>
             <p class="call-heard" data-ref="callHeard" hidden></p>
           </div>
-          <p class="call-note">Suara kamu dikirim ke Deepgram untuk diubah jadi teks.</p>
+          <p class="call-note">${DEEPGRAM_NOTE}</p>
         </div>
         <p class="footer">Jawaban dibuat AI dari info sekolah · Didukung <a data-ref="powered" target="_blank" rel="noopener">Sigi</a></p>
       </section>
@@ -1429,7 +1427,9 @@
     const row = make('div', classes.join(' '));
     const col = make('div', 'msg-col');
     if (!isUser && isFirstInGroup) {
-      col.append(make('span', 'sender-label', 'Asisten SPMB'));
+      const sender = make('span', 'sender-label', 'Asisten SPMB');
+      sender.setAttribute('aria-hidden', 'true'); // sudah diwakili label 'Asisten:' untuk pembaca layar
+      col.append(sender);
     }
 
     const bubble = make('div', 'bubble');
@@ -1453,6 +1453,7 @@
     }
     if (time) {
       const meta = make('span', 'bubble-meta', time);
+      meta.setAttribute('aria-hidden', 'true');
       bubble.append(meta);
     }
     col.append(bubble);
@@ -1912,7 +1913,7 @@
         const isLastInGroup = !next || next.role !== message.role;
         const isRevealing = !message.isGreeting && replyReveal?.entry === message;
         const { row, body } = messageRow(message.role, message.content, {
-          allowCopy: !message.isGreeting && message.role === 'assistant' && !isRevealing,
+          allowCopy: !message.isGreeting && !message.local && message.role === 'assistant' && !isRevealing,
           contentFragment: isRevealing ? replyReveal.fragment : null,
           animateEnter: isRevealing,
           isFirstInGroup,
@@ -1940,7 +1941,9 @@
 
     renderControls();
     requestAnimationFrame(() => {
-      ref.messages.scrollTop = ref.messages.scrollHeight;
+      // Selama form WhatsApp sedang diisi, tampilkan formnya, jangan lompat ke pesan terbawah.
+      if (leadCardEl?.isConnected && leadCardEl.contains(shadow.activeElement)) leadCardEl.scrollIntoView({ block: 'nearest' });
+      else ref.messages.scrollTop = ref.messages.scrollHeight;
       updateScrollButton();
     });
   }
@@ -1952,6 +1955,11 @@
 
   let panelCloseTimer = null;
 
+  // Riwayat yang dikirim ke AI: tanpa pesan yang hanya untuk tampilan (misalnya ucapan terima kasih form WhatsApp).
+  function historyForAi() {
+    return state.history.filter((message) => !message.local);
+  }
+
   function setOpen(isOpen) {
     clearTimeout(panelCloseTimer);
     const wasOpen = state.isOpen;
@@ -1961,6 +1969,7 @@
     ref.launcher.setAttribute('aria-label', isOpen ? 'Tutup Asisten SPMB' : 'Buka Asisten SPMB');
     if (isOpen) {
       if (KIOSK) host.hidden = false;
+      if (state.history.length === 0) greetingTime = ''; // jam sapaan mengikuti saat chat dibuka
       delete ref.panel.dataset.closing;
       ref.panel.hidden = false;
       if (!state.openedTracked) {
@@ -2067,7 +2076,8 @@
       yes.type = 'button';
       yes.addEventListener('click', () => {
         setLead({ status: 'form', error: '' });
-        leadCardEl?.querySelector('input')?.focus();
+        leadCardEl?.querySelector('input')?.focus({ preventScroll: true });
+        leadCardEl?.scrollIntoView({ block: 'nearest' });
       });
       const no = make('button', 'lead-secondary', 'Nanti saja');
       no.type = 'button';
@@ -2164,6 +2174,7 @@
       const firstName = state.lead.name.trim().split(/\s+/)[0] || 'Kak';
       state.history.push({
         role: 'assistant',
+        local: true, // hanya tampilan: tidak dikirim ke AI dan tidak diberi tombol Salin
         content: `**Terima kasih, ${firstName}!**\n\nPanitia SPMB akan menghubungi lewat WhatsApp ${maskWhatsapp(state.lead.whatsapp)}. Sambil menunggu, silakan lanjut bertanya.`,
       });
       setLead({ status: 'done', error: '' });
@@ -2206,7 +2217,7 @@
     ref.status.textContent = 'Asisten sedang menulis jawaban.';
 
     // Riwayat chat ikut dikirim setiap kali, karena API tidak mengingat percakapan sebelumnya.
-    const messages = [{ role: 'system', content: buildSystemPrompt() }, ...state.history];
+    const messages = [{ role: 'system', content: buildSystemPrompt() }, ...historyForAi()];
 
     let revealedEntry = null;
     try {
@@ -2260,7 +2271,7 @@
     const busy = voice !== 'idle';
     const inCall = state.callStatus !== 'off';
     const loadingCfg = state.isLoadingConfig;
-    const allowVoice = !IS_EMBED || Boolean(school.voiceEnabled);
+    const allowVoice = !(IS_EMBED || embedKey) || Boolean(school.voiceEnabled);
     ref.mic.hidden = !allowVoice;
     ref.phone.hidden = !allowVoice;
     ref.mic.dataset.recording = String(voice === 'recording');
@@ -2401,7 +2412,7 @@
       if (readyState === WebSocket.OPEN && !paused) setTimeout(start, 150);
     };
     recognition.onerror = (event) => {
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed' || event.error === 'audio-capture') finish();
+      if (['not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'language-not-supported'].includes(event.error)) finish();
     };
     start();
     return {
@@ -2453,12 +2464,14 @@
         // Token Deepgram ditolak: pakai pengenal suara browser kalau ada.
         if (BrowserSpeech && data?.error?.code === 'SIGI_VOICE_TOKEN_UNAVAILABLE') {
           const note = shadow.querySelector('.call-note');
-          if (note) note.textContent = 'Suara kamu diubah jadi teks oleh pengenal suara browser.';
+          if (note) note.textContent = BROWSER_SPEECH_NOTE;
           return browserSpeechSocket();
         }
         throw new Error(describeSpeechError(resp.status, data));
       }
       wsToken = data.token;
+      const note = shadow.querySelector('.call-note');
+      if (note) note.textContent = DEEPGRAM_NOTE;
       authScheme = data.authScheme || 'bearer';
     }
 
@@ -2907,7 +2920,7 @@
     renderMessages();
 
     // Riwayat chat ikut dikirim, ditambah aturan telepon di akhir system prompt (di mode embed, aturan telepon ditambahkan di server).
-    const messages = [{ role: 'system', content: `${buildSystemPrompt()}\n\n${CALL_RULES}` }, ...state.history];
+    const messages = [{ role: 'system', content: `${buildSystemPrompt()}\n\n${CALL_RULES}` }, ...historyForAi()];
     const replyPromise = askAgent(c.netraKey, messages, buildMeta('call', 'call_voice'), { mode: 'call' });
 
     try {
@@ -3187,6 +3200,10 @@
   renderDemo();
   renderMessages();
 
+  // Error saat memuat konfigurasi embed. Dipisah dari state.error (error chat biasa), supaya satu chat yang gagal
+  // tidak membuat tombol tanya di halaman dan tombol telepon kios berhenti bekerja.
+  let configError = '';
+
   async function loadEmbedConfig() {
     state.isLoadingConfig = true;
     applySchool();
@@ -3199,6 +3216,7 @@
       const data = await response.json().catch(() => null);
       if (!response.ok) {
         state.error = describeApiError(response.status, data);
+        configError = state.error;
         return;
       }
       school = {
@@ -3216,6 +3234,7 @@
       state.error = '';
     } catch {
       state.error = 'Tidak bisa memuat konfigurasi chatbot Sigi. Periksa koneksi internet.';
+      configError = state.error;
     } finally {
       state.isLoadingConfig = false;
       applySchool();
@@ -3272,7 +3291,7 @@
   }
 
   const embedConfigReady = IS_EMBED ? loadEmbedConfig() : Promise.resolve();
-  if (!IS_EMBED) useServerKeys();
+  if (!IS_EMBED && !DEFER_SERVER_CHECK) useServerKeys();
 
   // Supaya tombol di halaman sekolah (misalnya "Tanya Asisten SPMB") dan dashboard bisa memakai widget.
   window.SigiWidget = {
@@ -3282,7 +3301,7 @@
       if (state.callStatus !== 'off') return; // pertanyaan dari halaman diabaikan selama telepon
       setOpen(true);
       if (IS_EMBED) await embedConfigReady;
-      if (state.error) return;
+      if (configError) return;
       send(question);
     },
     // Untuk tombol "Telepon Sigi" di halaman sekolah: membuka widget lalu langsung menelepon.
@@ -3290,8 +3309,8 @@
     call: async ({ open = true } = {}) => {
       if (IS_EMBED) {
         await embedConfigReady;
-        if (state.error) {
-          emit('error', { message: state.error, needsKey: false });
+        if (configError) {
+          emit('error', { message: configError, needsKey: false });
           return;
         }
         if (!school.voiceEnabled) {
@@ -3317,6 +3336,8 @@
     refresh,
     setSchoolData,
     setEmbedKey,
+    // Dipanggil dashboard setelah tahu akun yang login, kalau tidak memasang key embed.
+    checkServer: () => useServerKeys(),
     // Dipakai dashboard untuk membaca dan menyimpan data sekolah.
     data: { key: STORAGE_KEY, voices: VOICES, expressivities: EXPRESSIVITY, defaults, load, save, reset, compileContext, systemPrompt: buildSystemPrompt, maxContextChars: MAX_CONTEXT_CHARS },
   };

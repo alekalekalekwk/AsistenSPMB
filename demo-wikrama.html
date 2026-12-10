@@ -459,7 +459,7 @@
 
   <!-- Integrasi Sigi: satu baris ini saja dengan Publishable Key demo (tanpa password situs di hosting). -->
   <!-- ?v=… memaksa browser mengambil versi terbaru, bukan salinan lama dari cache. Naikkan angkanya setiap kali widget.js diubah. -->
-  <script src="widget.js?v=20261203b" data-key="sg_pk_demo_wikrama_2027" defer></script>
+  <script src="widget.js?v=20261210a" data-key="sg_pk_demo_wikrama_2027" defer></script>
   <script>
     // Data ekskul paling diminati (TP 2026–2027, konteks-wikrama.txt). Satu skala untuk semua kelompok.
     const EKSKUL = [
@@ -495,7 +495,7 @@
     });
 
     // Tombol "Tanya Asisten SPMB" membuka widget; tombol pertanyaan contoh langsung mengirim pertanyaannya.
-    // Kalau API key belum diisi, widget menyimpan pertanyaannya di kolom input dan meminta key dulu.
+    // Widget di halaman ini memakai Publishable Key demo (data-key), jadi tidak perlu API key atau password.
     document.addEventListener('click', (event) => {
       const widget = window.SigiWidget;
       if (!widget) return;

@@ -120,7 +120,8 @@
   <!-- ?v=… memaksa browser mengambil versi terbaru, bukan salinan lama dari cache. Naikkan angkanya setiap kali widget.js atau sekolah/wikrama.js diubah. -->
   <script src="data/indonesia-cities.js?v=20261128a"></script>
   <script src="sekolah/wikrama.js?v=20261126e"></script>
-  <script src="widget.js?v=20261203b"></script>
+  <script>window.SigiConfig = { deferServerCheck: true };</script>
+  <script src="widget.js?v=20261210a"></script>
   <script>
 'use strict';
 
@@ -1527,7 +1528,7 @@ function renderInstall() {
   if (lastCreatedSecret && lastCreatedSecret.schoolId === school.id) {
     const secretBox = make('div', 'mt-4 rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950');
     secretBox.append(
-      make('p', 'font-bold', 'Secret Key berhasil dibuat — salin sekarang!'),
+      make('p', 'font-bold', 'Secret Key berhasil dibuat. Salin sekarang!'),
       make('p', 'mt-1 text-xs', 'Demi keamanan, Sigi hanya menyimpan hash SHA-256. Key ini tidak akan ditampilkan lagi setelah halaman ditutup.'),
     );
     const keyRow = make('div', 'mt-3 flex flex-wrap items-center gap-2');
@@ -2426,8 +2427,13 @@ el.logoutBtn.addEventListener('click', async () => {
 setStatus(isBootLoading ? 'Memuat data sekolah…' : (school.updatedAt ? `Tersimpan ${formatUpdated(school.updatedAt).toLowerCase()}` : 'Data bawaan'));
 syncSidebarMode();
 route();
+if (!HAS_SERVER_HOST) api.checkServer?.();
 if (HAS_SERVER_HOST) {
   syncFromServer()
+    .finally(() => {
+      // Widget uji baru mengecek server setelah akun diketahui. Kalau key embed sudah dipasang, cek ini dilewati.
+      api.checkServer?.();
+    })
     .then((ok) => {
       isBootLoading = false;
       setStatus(ok ? 'Semua perubahan tersimpan otomatis' : (school.updatedAt ? `Tersimpan ${formatUpdated(school.updatedAt).toLowerCase()}` : 'Data bawaan'));

@@ -18,10 +18,12 @@ kuota atau mengaktifkan paket.
 </Accordion>
 <Accordion title="Mic atau telepon tidak bisa dipakai">
 Izinkan mikrofon di browser, pastikan **Fitur suara** aktif di dashboard, dan server punya `DEEPGRAM_API_KEY`. Di
-mode embed, `SIGI_VOICE_TOKEN_UNAVAILABLE` biasanya berarti key Deepgram belum berizin Member.
+mode embed, kalau key Deepgram belum berizin Member, widget otomatis memakai pengenal suara browser (Chrome, Edge,
+Safari). Di browser yang tidak punya fitur itu, mic tidak bisa dipakai.
 </Accordion>
-<Accordion title="Di website demo Sigi diminta password">
-Itu password demo (`SIGI_PASSWORD`) di Vercel, bukan password akun sekolah. Minta ke pengelola Sigi.
+<Accordion title="Di playground Sigi diminta password">
+Itu password demo (`SIGI_PASSWORD`) di Vercel, bukan password akun sekolah. Minta ke pengelola Sigi, atau masuk
+dengan akun sekolah. Halaman demo SMK Wikrama dan kios tidak memintanya.
 </Accordion>
 <Accordion title="Mengganti key di Vercel tidak berpengaruh">
 Setelah mengubah Environment Variables, lakukan **Redeploy**.
