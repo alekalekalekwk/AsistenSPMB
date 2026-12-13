@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sigi Live2D Rigging Studio · Asisten SPMB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+      --color-navy: #001e42;
+      --color-navy-700: #002c62;
+      --color-royal: #223987;
+      --color-gold: #e3ce0f;
+      --color-cloud: #f3f6fa;
+      --color-cream: #fff3d9;
+    }
+    @layer base {
+      :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+    }
+    .stage-navy {
+      background: radial-gradient(circle at 50% 35%, #0c356e 0%, #001e42 75%);
+    }
+    .stage-cream {
+      background: radial-gradient(circle at 50% 35%, #fff9ea 0%, #f5e6c5 80%);
+    }
+    .stage-grid {
+      background-color: #0b1830;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    input[type="range"] {
+      accent-color: #e3ce0f;
+    }
+  </style>
+</head>
+<body class="min-h-dvh bg-[#06142a] font-sans text-white antialiased">
+  <header class="border-b border-white/10 bg-navy/90 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div class="flex items-center gap-3">
+        <span class="grid size-9 place-items-center rounded-full bg-gold text-sm font-bold text-navy">S</span>
+        <div>
+          <h1 class="text-base font-bold leading-tight">Sigi Live2D Rigging Studio</h1>
+          <p class="text-xs text-white/65">2.5D Skeletal Rig · 29 PNG Layers · Spring Physics · 5-Viseme Lip-Sync</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span id="backend-badge" class="rounded-full bg-white/10 px-3 py-1 font-medium text-gold">Memuat rig...</span>
+        <span id="fps-badge" class="rounded-full bg-white/10 px-3 py-1 font-mono text-white/80">-- FPS</span>
+        <a href="asisten-wikrama.html" class="rounded-full bg-white/10 px-3.5 py-1.5 font-semibold text-white hover:bg-white/20">Halaman Kios</a>
+        <a href="index.html" class="rounded-full bg-white/10 px-3.5 py-1.5 font-semibold text-white hover:bg-white/20">Beranda</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto grid max-w-7xl gap-5 px-4 py-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+    <!-- Left: Interactive Mascot Stage -->
+    <section class="flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 text-xs">
+          <span class="text-white/60">Latar:</span>
+          <button type="button" data-bg="stage-navy" class="bg-btn rounded-full bg-gold px-3 py-1 font-bold text-navy">Navy Kios</button>
+          <button type="button" data-bg="stage-cream" class="bg-btn rounded-full bg-white/10 px-3 py-1 font-medium text-white hover:bg-white/20">Krem Hero</button>
+          <button type="button" data-bg="stage-grid" class="bg-btn rounded-full bg-white/10 px-3 py-1 font-medium text-white hover:bg-white/20">Grid Studio</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-3 py-1">
+            <input id="toggle-idle" type="checkbox" checked class="accent-gold">
+            <span>Auto Idle</span>
+          </label>
+          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-3 py-1">
+            <input id="toggle-zones" type="checkbox" class="accent-gold">
+            <span>Zona Sentuh</span>
+          </label>
+          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-3 py-1">
+            <input id="toggle-skeleton" type="checkbox" class="accent-gold">
+            <span>Tulang & Pivot</span>
+          </label>
+          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-3 py-1">
+            <input id="toggle-tracking" type="checkbox" checked class="accent-gold">
+            <span>Tracking Kursor</span>
+          </label>
+          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-3 py-1">
+            <input id="toggle-physics" type="checkbox" checked class="accent-gold">
+            <span>Fisika Pegas</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="stage-frame" class="stage-navy relative flex aspect-[4/4.2] w-full max-h-[72dvh] items-end justify-center overflow-hidden rounded-3xl border border-white/10 shadow-2xl">
+        <div id="sigi-stage" class="h-full w-full cursor-pointer"></div>
+
+        <!-- Quick interaction pills -->
+        <div class="pointer-events-none absolute inset-x-4 top-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="state-pill" class="rounded-full bg-black/35 px-3 py-1 text-xs font-semibold text-white/90 backdrop-blur">State: idle</span>
+            <span id="idle-pill" class="rounded-full bg-black/35 px-3 py-1 text-xs font-medium text-gold backdrop-blur">Idle: Tenang</span>
+          </div>
+          <div class="pointer-events-auto flex gap-2">
+            <button id="btn-headpat" type="button" class="rounded-full bg-black/40 px-3 py-1 text-xs font-semibold text-white backdrop-blur hover:bg-black/60">Usap Kepala</button>
+            <button id="btn-wave" type="button" class="rounded-full bg-black/40 px-3 py-1 text-xs font-semibold text-white backdrop-blur hover:bg-black/60">Melambai</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-white/60">
+        4 Zona Sentuh: Kepala (Head-Pat) · Headset (Musik Vibe ♪) · Hidung (Boop Lucu) · Badan/Emblem (Melambai)
+      </p>
+    </section>
+
+    <!-- Right: Studio Controls -->
+    <aside class="flex flex-col gap-4">
+      <!-- 1. State Machine -->
+      <div class="rounded-2xl border border-white/10 bg-navy/80 p-4">
+        <h2 class="text-sm font-bold text-gold">1. Pose &amp; State Animasi</h2>
+        <div id="state-buttons" class="mt-3 grid grid-cols-3 gap-2">
+          <button type="button" data-state="idle" class="state-btn rounded-xl bg-gold px-3 py-2 text-xs font-bold text-navy">Idle</button>
+          <button type="button" data-state="greeting" class="state-btn rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/20">Greeting</button>
+          <button type="button" data-state="listening" class="state-btn rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/20">Listening</button>
+          <button type="button" data-state="thinking" class="state-btn rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/20">Thinking</button>
+          <button type="button" data-state="speaking" class="state-btn rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/20">Speaking</button>
+          <button type="button" data-state="success" class="state-btn rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/20">Success</button>
+        </div>
+      </div>
+
+      <!-- 2. Interactive Idle & Hit-Zone Triggers -->
+      <div class="rounded-2xl border border-white/10 bg-navy/80 p-4">
+        <h2 class="text-sm font-bold text-gold">2. Aktivitas Idle &amp; Reaksi Sentuh</h2>
+        <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <button type="button" data-idle="lookAround" class="idle-act-btn rounded-xl bg-white/10 px-2.5 py-2 text-xs font-semibold hover:bg-white/20">Lirik Sekitar</button>
+          <button type="button" data-idle="inviteWave" class="idle-act-btn rounded-xl bg-white/10 px-2.5 py-2 text-xs font-semibold hover:bg-white/20">Sapa Ramah</button>
+          <button type="button" data-idle="headsetVibe" class="idle-act-btn rounded-xl bg-white/10 px-2.5 py-2 text-xs font-semibold hover:bg-white/20">Musik Headset ♪</button>
+          <button type="button" data-idle="yawnStretch" class="idle-act-btn rounded-xl bg-white/10 px-2.5 py-2 text-xs font-semibold hover:bg-white/20">Menguap &amp; Regang</button>
+          <button type="button" data-idle="curiousLean" class="idle-act-btn rounded-xl bg-white/10 px-2.5 py-2 text-xs font-semibold hover:bg-white/20">Melongok Penasaran</button>
+          <button type="button" data-reaction="noseBoop" class="idle-act-btn rounded-xl bg-rose-500/25 px-2.5 py-2 text-xs font-semibold text-rose-100 ring-1 ring-rose-400/30 hover:bg-rose-500/40">Boop Hidung</button>
+          <button type="button" data-reaction="headpat" class="idle-act-btn rounded-xl bg-sky-500/25 px-2.5 py-2 text-xs font-semibold text-sky-100 ring-1 ring-sky-400/30 hover:bg-sky-500/40">Usap Kepala</button>
+          <button type="button" data-reaction="wave" class="idle-act-btn rounded-xl bg-amber-400/25 px-2.5 py-2 text-xs font-semibold text-amber-100 ring-1 ring-amber-300/30 hover:bg-amber-400/40">Melambai</button>
+          <button type="button" data-reaction="idea" class="idle-act-btn col-span-2 rounded-xl bg-yellow-400/25 px-2.5 py-2 text-xs font-semibold text-yellow-100 ring-1 ring-yellow-300/40 hover:bg-yellow-400/40 sm:col-span-3">Transisi Ketemu Jawaban (? → 💡 → Bicara)</button>
+        </div>
+      </div>
+
+      <!-- 3. Lip-Sync Tester -->
+      <div class="rounded-2xl border border-white/10 bg-navy/80 p-4">
+        <h2 class="text-sm font-bold text-gold">3. Tes Lip-Sync (5 Viseme A / E-I / O / U)</h2>
+        <textarea id="speech-text" rows="2" class="mt-2.5 w-full rounded-xl border border-white/15 bg-black/25 px-3 py-2 text-xs text-white placeholder:text-white/40">Halo! Aku Sigi, asisten SPMB SMK Wikrama. Mau tanya soal pendaftaran, jurusan, atau biaya?</textarea>
+        <div class="mt-2.5 flex flex-wrap gap-2">
+          <button id="btn-speak" type="button" class="rounded-xl bg-gold px-3.5 py-2 text-xs font-bold text-navy hover:brightness-95">Tes Bicara &amp; Lip-Sync</button>
+          <button id="btn-mic" type="button" class="rounded-xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20">Tes Mikrofon Live</button>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="mr-1 text-white/60">Viseme:</span>
+          <button type="button" data-viseme="auto" class="viseme-btn rounded-lg bg-gold px-2.5 py-1 font-bold text-navy">Auto</button>
+          <button type="button" data-viseme="closed" class="viseme-btn rounded-lg bg-white/10 px-2.5 py-1 hover:bg-white/20">Senyum</button>
+          <button type="button" data-viseme="A" class="viseme-btn rounded-lg bg-white/10 px-2.5 py-1 hover:bg-white/20">A</button>
+          <button type="button" data-viseme="EI" class="viseme-btn rounded-lg bg-white/10 px-2.5 py-1 hover:bg-white/20">E / I</button>
+          <button type="button" data-viseme="O" class="viseme-btn rounded-lg bg-white/10 px-2.5 py-1 hover:bg-white/20">O</button>
+          <button type="button" data-viseme="U" class="viseme-btn rounded-lg bg-white/10 px-2.5 py-1 hover:bg-white/20">U</button>
+        </div>
+      </div>
+
+      <!-- 4. Live2D Parameters -->
+      <div class="flex flex-1 flex-col rounded-2xl border border-white/10 bg-navy/80 p-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-gold">4. Parameter Live2D (Manual / Live)</h2>
+          <button id="btn-reset-params" type="button" class="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-semibold text-white/90 hover:bg-white/20">Reset Otomatis</button>
+        </div>
+        <div id="sliders-list" class="mt-3 grid max-h-[34dvh] gap-2.5 overflow-y-auto pr-1 text-xs"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module">
+    import { mountSigiMascot } from './assets/sigi-live2d/sigi-mascot.js';
+
+    const SLIDER_DEFS = [
+      { id: 'ParamAngleX', label: 'ParamAngleX (Tengok X)', min: -30, max: 30, step: 0.5 },
+      { id: 'ParamAngleY', label: 'ParamAngleY (Angguk Y)', min: -30, max: 30, step: 0.5 },
+      { id: 'ParamAngleZ', label: 'ParamAngleZ (Miring Z)', min: -30, max: 30, step: 0.5 },
+      { id: 'ParamBodyAngleX', label: 'ParamBodyAngleX (Badan X)', min: -10, max: 10, step: 0.2 },
+      { id: 'ParamBodyAngleZ', label: 'ParamBodyAngleZ (Goyang Z)', min: -10, max: 10, step: 0.2 },
+      { id: 'ParamEyeLOpen', label: 'ParamEyeLOpen (Mata Kiri)', min: 0, max: 1.15, step: 0.02 },
+      { id: 'ParamEyeROpen', label: 'ParamEyeROpen (Mata Kanan)', min: 0, max: 1.15, step: 0.02 },
+      { id: 'ParamEyeBallX', label: 'ParamEyeBallX (Lirik X)', min: -1, max: 1, step: 0.05 },
+      { id: 'ParamEyeBallY', label: 'ParamEyeBallY (Lirik Y)', min: -1, max: 1, step: 0.05 },
+      { id: 'ParamMouthOpenY', label: 'ParamMouthOpenY (Buka Mulut)', min: 0, max: 1, step: 0.02 },
+      { id: 'ParamArmRShoulder', label: 'ParamArmRShoulder (Bahu Kanan)', min: -35, max: 35, step: 1 },
+      { id: 'ParamArmRElbow', label: 'ParamArmRElbow (Siku Kanan)', min: -35, max: 35, step: 1 },
+      { id: 'ParamArmLShoulder', label: 'ParamArmLShoulder (Bahu Kiri)', min: -35, max: 45, step: 1 },
+      { id: 'ParamCheek', label: 'ParamCheek (Blush Pipi)', min: 0, max: 1, step: 0.05 },
+    ];
+
+    const fpsBadge = document.getElementById('fps-badge');
+    const backendBadge = document.getElementById('backend-badge');
+    const statePill = document.getElementById('state-pill');
+    const idlePill = document.getElementById('idle-pill');
+    const stageFrame = document.getElementById('stage-frame');
+    const slidersList = document.getElementById('sliders-list');
+    const btnMic = document.getElementById('btn-mic');
+
+    const IDLE_LABELS = {
+      lookAround: 'Lirik Sekitar',
+      inviteWave: 'Sapa Ramah',
+      headsetVibe: 'Musik Headset ♪',
+      yawnStretch: 'Menguap & Regang',
+      curiousLean: 'Melongok Penasaran',
+      noseBoop: 'Boop Hidung!',
+      headpat: 'Head-Pat Senang',
+      wave: 'Melambai',
+      idea: 'Ketemu! Bohlam 💡',
+    };
+
+    let micActive = false;
+    const sliderInputs = new Map();
+    const sliderVals = new Map();
+    const dragging = new Set();
+
+    function highlightState(state) {
+      statePill.textContent = `State: ${state}`;
+      if (state !== 'idle') idlePill.textContent = 'Idle: Jeda';
+      document.querySelectorAll('.state-btn').forEach((btn) => {
+        const active = btn.dataset.state === state;
+        btn.className = active
+          ? 'state-btn rounded-xl bg-gold px-3 py-2 text-xs font-bold text-navy'
+          : 'state-btn rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/20';
+      });
+    }
+
+    const sigi = await mountSigiMascot('#sigi-stage', {
+      initialState: 'idle',
+      idleBehaviors: true,
+      multiZoneInteract: true,
+      onFps(fps) {
+        fpsBadge.textContent = `${fps} FPS`;
+      },
+      onStateChange(st) {
+        highlightState(st);
+      },
+      onIdleActivity(name, phase) {
+        idlePill.textContent = phase === 'start'
+          ? `Aksi: ${IDLE_LABELS[name] || name}`
+          : 'Idle: Tenang';
+      },
+    });
+
+    backendBadge.textContent = sigi.backend === 'cubism'
+      ? 'Live2D Cubism (.moc3)'
+      : '2.5D PNG Rig Engine · 29 Layer';
+    highlightState(sigi.getState());
+
+    // Build parameter sliders
+    for (const def of SLIDER_DEFS) {
+      const row = document.createElement('label');
+      row.className = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1';
+      row.innerHTML = `
+        <span class="truncate text-white/80">${def.label}</span>
+        <span class="font-mono text-[11px] text-gold" data-val>0.00</span>
+        <input type="range" min="${def.min}" max="${def.max}" step="${def.step}" value="0" class="col-span-2 h-1.5 w-full cursor-pointer">
+      `;
+      const input = row.querySelector('input');
+      const valEl = row.querySelector('[data-val]');
+      sliderInputs.set(def.id, input);
+      sliderVals.set(def.id, valEl);
+
+      input.addEventListener('pointerdown', () => dragging.add(def.id));
+      window.addEventListener('pointerup', () => dragging.delete(def.id));
+      input.addEventListener('input', () => {
+        const v = Number(input.value);
+        sigi.setParam(def.id, v);
+        valEl.textContent = v.toFixed(2);
+      });
+      slidersList.appendChild(row);
+    }
+
+    // Live parameter readout sync
+    setInterval(() => {
+      const params = sigi.getParams();
+      for (const def of SLIDER_DEFS) {
+        if (dragging.has(def.id)) continue;
+        const v = params[def.id] ?? 0;
+        const inp = sliderInputs.get(def.id);
+        const valEl = sliderVals.get(def.id);
+        if (inp) inp.value = String(v);
+        if (valEl) valEl.textContent = v.toFixed(2);
+      }
+    }, 80);
+
+    // State buttons
+    document.querySelectorAll('.state-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sigi.setState(btn.dataset.state);
+        highlightState(btn.dataset.state);
+      });
+    });
+
+    // Background switcher
+    document.querySelectorAll('.bg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stageFrame.classList.remove('stage-navy', 'stage-cream', 'stage-grid');
+        stageFrame.classList.add(btn.dataset.bg);
+        document.querySelectorAll('.bg-btn').forEach((b) => {
+          b.className = b === btn
+            ? 'bg-btn rounded-full bg-gold px-3 py-1 font-bold text-navy'
+            : 'bg-btn rounded-full bg-white/10 px-3 py-1 font-medium text-white hover:bg-white/20';
+        });
+      });
+    });
+
+    // Toggles & quick actions
+    document.getElementById('toggle-idle').addEventListener('change', (e) => {
+      sigi.setIdleBehaviors(e.target.checked);
+    });
+    document.getElementById('toggle-zones').addEventListener('change', (e) => {
+      sigi.setShowHitZones(e.target.checked);
+    });
+    document.getElementById('toggle-skeleton').addEventListener('change', (e) => {
+      sigi.setDebugSkeleton(e.target.checked);
+    });
+    document.getElementById('toggle-tracking').addEventListener('change', (e) => {
+      sigi.setCursorTracking(e.target.checked);
+    });
+    document.getElementById('toggle-physics').addEventListener('change', (e) => {
+      sigi.setPhysics(e.target.checked);
+    });
+    document.getElementById('btn-headpat').addEventListener('click', () => sigi.triggerHeadpat());
+    document.getElementById('btn-wave').addEventListener('click', () => sigi.triggerWave(2.4));
+
+    // Direct idle & reaction trigger buttons
+    document.querySelectorAll('[data-idle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sigi.triggerIdleActivity(btn.dataset.idle, { fromUser: true });
+      });
+    });
+    document.querySelectorAll('[data-reaction]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const r = btn.dataset.reaction;
+        if (r === 'noseBoop') sigi.triggerNoseBoop();
+        else if (r === 'headpat') sigi.triggerHeadpat();
+        else if (r === 'wave') sigi.triggerWave(2.4);
+        else if (r === 'idea') {
+          sigi.setState('thinking');
+          setTimeout(() => sigi.triggerIdea(1.75), 900);
+          setTimeout(() => sigi.setState('speaking', 2600), 1700);
+        }
+      });
+    });
+    document.getElementById('btn-reset-params').addEventListener('click', () => {
+      sigi.clearManualOverrides();
+      sigi.setForcedViseme('auto');
+      document.querySelectorAll('.viseme-btn').forEach((b) => {
+        b.className = b.dataset.viseme === 'auto'
+          ? 'viseme-btn rounded-lg bg-gold px-2.5 py-1 font-bold text-navy'
+          : 'viseme-btn rounded-lg bg-white/10 px-2.5 py-1 hover:bg-white/20';
+      });
+    });
+
+    // Viseme selector
+    document.querySelectorAll('.viseme-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.viseme;
+        sigi.setForcedViseme(v);
+        document.querySelectorAll('.viseme-btn').forEach((b) => {
+          b.className = b === btn
+            ? 'viseme-btn rounded-lg bg-gold px-2.5 py-1 font-bold text-navy'
+            : 'viseme-btn rounded-lg bg-white/10 px-2.5 py-1 hover:bg-white/20';
+        });
+      });
+    });
+
+    // Speech & Phoneme Lip-sync test
+    document.getElementById('btn-speak').addEventListener('click', () => {
+      const text = document.getElementById('speech-text').value.trim();
+      if (!text) return;
+      sigi.setForcedViseme('auto');
+      sigi.speakText(text, { charsPerSec: 14, autoState: true });
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'id-ID';
+          utter.rate = 1.04;
+          utter.onend = () => sigi.setState('idle');
+          window.speechSynthesis.speak(utter);
+        } catch {}
+      }
+    });
+
+    // Live Microphone Lip-sync test
+    btnMic.addEventListener('click', async () => {
+      if (micActive) {
+        sigi.disconnectMicrophone();
+        micActive = false;
+        btnMic.textContent = 'Tes Mikrofon Live';
+        btnMic.className = 'rounded-xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20';
+        sigi.setState('idle');
+        return;
+      }
+      try {
+        await sigi.connectMicrophone();
+        micActive = true;
+        sigi.setForcedViseme('auto');
+        sigi.setState('speaking');
+        btnMic.textContent = 'Matikan Mikrofon';
+        btnMic.className = 'rounded-xl bg-rose-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-400';
+      } catch (err) {
+        alert('Gagal mengakses mikrofon: ' + err.message);
+      }
+    });
+
+    // Expose for inspection
+    window.sigiRig = sigi;
+  </script>
+</body>
+</html>

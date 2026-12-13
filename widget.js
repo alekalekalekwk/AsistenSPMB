@@ -2245,6 +2245,7 @@
   //   sigi:state    { state: 'idle' | 'listening' | 'thinking' | 'speaking' }
   //   sigi:heard    { text }     teks yang sedang didengar dari penelepon (berubah terus selama dia bicara)
   //   sigi:question { text }     pertanyaan final yang akan dijawab
+  //   sigi:found    { text }     jawaban AI sudah ditemukan, sesaat sebelum suara mulai dibacakan
   //   sigi:say      { text }     kalimat yang mulai diucapkan Sigi (salam, kalimat jeda, atau jawaban)
   //   sigi:audio    { audio }    elemen audio suara Sigi, misalnya untuk menggerakkan mulut maskot
   //   sigi:error    { message, needsKey }
@@ -2945,6 +2946,7 @@
       }
       state.history.push({ role: 'assistant', content: reply });
       renderMessages();
+      emit('found', { text: reply });
       agentSays(reply);
     } catch (error) {
       if (isLive(c)) {
