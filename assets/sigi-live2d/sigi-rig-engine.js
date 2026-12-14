@@ -154,6 +154,7 @@ export class SigiRigEngine {
       debugSkeleton: Boolean(options.debugSkeleton),
       showHitZones: Boolean(options.showHitZones),
       idleBehaviors: Boolean(options.idleBehaviors),
+      dozeAfterSeconds: Number.isFinite(options.dozeAfterSeconds) ? options.dozeAfterSeconds : 90,
       multiZoneInteract: options.multiZoneInteract !== undefined
         ? Boolean(options.multiZoneInteract)
         : Boolean(options.idleBehaviors),
@@ -184,6 +185,11 @@ export class SigiRigEngine {
     this.noseBoopDuration = 2.0;
     this.ideaTimer = 0;
     this.ideaDuration = 1.6;
+    this.winkTimer = 0;
+    this.winkDuration = 1.05;
+    this.winkSide = 'right';
+    this.dozeWakeTimer = 0;
+    this.dozeWakeDuration = 1.95;
     this.bounceImpulse = 0;
 
     // Staged idle behavior system
@@ -195,6 +201,11 @@ export class SigiRigEngine {
     this.idleZoom = 1.0;
     this.musicNotes = [];
     this._musicNoteTimer = 0;
+    this.zzzParticles = [];
+    this._zzzTimer = 0;
+    this.farewellHearts = [];
+    this._farewellHeartTimer = 0;
+    this._lastPointerWakePos = null;
     this._viewTransform = { scale: 1, ox: 0, oy: 0 };
 
     // Blink scheduler
@@ -301,7 +312,24 @@ export class SigiRigEngine {
     window.addEventListener('resize', this._onResize, { passive: true });
 
     this._onPointerMove = (e) => {
-      if (!this.options.cursorTracking || this.destroyed) return;
+      if (this.destroyed) return;
+      // Startle Sigi awake if dozing off and user moves cursor significantly
+      if (this.activeIdle?.name === 'dozeOff') {
+        const grace = this.activeIdle.fromUser ? 1.45 : 0.25;
+        if (this.activeIdle.elapsed >= grace) {
+          if (!this._lastPointerWakePos) {
+            this._lastPointerWakePos = { x: e.clientX, y: e.clientY };
+          } else {
+            const moved = Math.hypot(e.clientX - this._lastPointerWakePos.x, e.clientY - this._lastPointerWakePos.y);
+            if (moved > 18) {
+              this.wakeFromDoze();
+            }
+          }
+        } else {
+          this._lastPointerWakePos = { x: e.clientX, y: e.clientY };
+        }
+      }
+      if (!this.options.cursorTracking) return;
       const rect = this.canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const cx = rect.left + rect.width * 0.5;
@@ -320,6 +348,10 @@ export class SigiRigEngine {
 
     this._onCanvasClick = (e) => {
       if (!this.options.interactive || !this.ready) return;
+      if (this.activeIdle?.name === 'dozeOff') {
+        this.wakeFromDoze();
+        return;
+      }
       if (this.options.multiZoneInteract) {
         const zone = this._hitTestZone(e.clientX, e.clientY);
         if (zone === 'headset') {
@@ -402,8 +434,19 @@ export class SigiRigEngine {
 
   setState(nextState, durationMs = 0) {
     clearTimeout(this._stateResetTimer);
-    const valid = ['idle', 'greeting', 'listening', 'thinking', 'speaking', 'success'];
-    const target = valid.includes(nextState) ? nextState : 'idle';
+    const normalized = nextState === 'error' ? 'apologetic' : nextState;
+    const valid = [
+      'idle',
+      'greeting',
+      'connecting',
+      'listening',
+      'thinking',
+      'speaking',
+      'success',
+      'farewell',
+      'apologetic',
+    ];
+    const target = valid.includes(normalized) ? normalized : 'idle';
     if (this.state !== target) {
       const prevState = this.state;
       this.state = target;
@@ -414,6 +457,8 @@ export class SigiRigEngine {
         this.idleElapsed = 0;
         this.noseBoopTimer = 0;
         this.headpatTimer = 0;
+        this.dozeWakeTimer = 0;
+        this.winkTimer = 0;
       } else {
         this.idleElapsed = 0;
         this.idleCooldown = 6.0 + Math.random() * 2.5;
@@ -421,16 +466,30 @@ export class SigiRigEngine {
       // Auto-trigger glowing lightbulb when transitioning directly from thinking -> speaking
       if (prevState === 'thinking' && target === 'speaking' && this.ideaTimer <= 0) {
         this.triggerIdea(1.55);
-      } else if (target === 'listening' || target === 'idle') {
+      } else if (target === 'listening' || target === 'idle' || target === 'apologetic' || target === 'farewell') {
         this.ideaTimer = 0;
       }
       if (target === 'greeting' || target === 'success') {
         this.bounceImpulse = 1.0;
         this.springs.earL?.impulse(-45);
         this.springs.earR?.impulse(45);
+      } else if (target === 'connecting') {
+        this.bounceImpulse = 0.45;
+        this.springs.earL?.impulse(-42);
+        this.springs.earR?.impulse(42);
+        this.springs.armRFollow?.impulse(-45);
       } else if (target === 'listening') {
         this.springs.earL?.impulse(-30);
         this.springs.earR?.impulse(30);
+      } else if (target === 'apologetic') {
+        this.springs.earL?.impulse(50);
+        this.springs.earR?.impulse(-50);
+        this.springs.emblem?.impulse(-24);
+      } else if (target === 'farewell') {
+        this.bounceImpulse = 0.32;
+        this.springs.earL?.impulse(-24);
+        this.springs.earR?.impulse(24);
+        this._farewellHeartTimer = 0.95;
       }
       if (this.options.onStateChange) this.options.onStateChange(target);
     }
@@ -498,12 +557,17 @@ export class SigiRigEngine {
   }
 
   triggerIdleActivity(name, { fromUser = false } = {}) {
+    if (name === 'wink') {
+      this.triggerWink('right', 1.05);
+      return;
+    }
     const durations = {
       lookAround: 4.4,
       inviteWave: 3.1,
       headsetVibe: 5.4,
       yawnStretch: 4.1,
       curiousLean: 3.8,
+      dozeOff: 9.5,
     };
     const duration = durations[name];
     if (!duration) return;
@@ -517,6 +581,8 @@ export class SigiRigEngine {
     this.headpatTimer = 0;
     this.noseBoopTimer = 0;
     this.waveBoost = 0;
+    this.winkTimer = 0;
+    this.dozeWakeTimer = 0;
     this.activeIdle = { name, elapsed: 0, duration, fromUser };
     this.lastIdleName = name;
 
@@ -534,11 +600,88 @@ export class SigiRigEngine {
     } else if (name === 'curiousLean') {
       this.springs.earL?.impulse(-38);
       this.springs.earR?.impulse(38);
+    } else if (name === 'dozeOff') {
+      this._zzzTimer = 0.55;
+      this._lastPointerWakePos = null;
+      this.springs.earL?.impulse(28);
+      this.springs.earR?.impulse(-28);
     }
 
     if (this.options.onIdleActivity) {
       this.options.onIdleActivity(name, 'start', { fromUser });
     }
+  }
+
+  /** Playful single-eye wink (uses ParamEyeLOpen / ParamEyeROpen independently). */
+  triggerWink(side = 'right', seconds = 1.05) {
+    if (this.activeIdle?.name === 'dozeOff') this._clearIdleActivity();
+    this.winkSide = side === 'left' ? 'left' : 'right';
+    this.winkDuration = seconds;
+    this.winkTimer = seconds;
+    this.bounceImpulse = Math.max(this.bounceImpulse, 0.35);
+    if (this.winkSide === 'right') {
+      this.springs.earR?.impulse(42);
+      this.springs.earL?.impulse(-14);
+    } else {
+      this.springs.earL?.impulse(-42);
+      this.springs.earR?.impulse(14);
+    }
+    if (this.options.onIdleActivity) {
+      this.options.onIdleActivity('wink', 'start', { fromUser: true, side: this.winkSide });
+    }
+  }
+
+  /** Startled wake-up reaction from dozeOff when cursor moves or user taps. */
+  wakeFromDoze(seconds = 1.95) {
+    if (this.activeIdle?.name === 'dozeOff') {
+      this._clearIdleActivity();
+    }
+    this._lastPointerWakePos = null;
+    this.idleElapsed = 0;
+    this.idleCooldown = 7.0 + Math.random() * 4.0;
+    this.dozeWakeDuration = seconds;
+    this.dozeWakeTimer = seconds;
+    this.bounceImpulse = 1.0;
+    this.springs.earL?.impulse(-72);
+    this.springs.earR?.impulse(72);
+    this.springs.emblem?.impulse(42);
+    this.springs.armLFollow?.impulse(-40);
+    this.springs.armRFollow?.impulse(40);
+    // Fade existing Zzz faster on wake
+    for (const z of this.zzzParticles) {
+      z.age = Math.max(z.age, z.life * 0.72);
+    }
+    if (this.options.onIdleActivity) {
+      this.options.onIdleActivity('dozeWake', 'start', { fromUser: true });
+    }
+  }
+
+  _spawnZzz() {
+    this.zzzParticles.push({
+      x: 1455 + Math.random() * 85,
+      y: 420 + Math.random() * 45,
+      vx: 36 + Math.random() * 24,
+      vy: -(92 + Math.random() * 34),
+      age: 0,
+      life: 2.2 + Math.random() * 0.5,
+      size: 56 + Math.random() * 26,
+      wobblePhase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  _spawnFarewellHeart() {
+    const isRight = Math.random() < 0.65;
+    this.farewellHearts.push({
+      x: isRight ? 1565 + Math.random() * 95 : 415 + Math.random() * 75,
+      y: 440 + Math.random() * 70,
+      vx: (isRight ? 1 : -1) * (20 + Math.random() * 22),
+      vy: -(95 + Math.random() * 38),
+      age: 0,
+      life: 1.7 + Math.random() * 0.45,
+      size: 48 + Math.random() * 22,
+      color: Math.random() < 0.55 ? '#FFE259' : '#FDA4AF',
+      wobblePhase: Math.random() * Math.PI * 2,
+    });
   }
 
   triggerNoseBoop(seconds = 2.0) {
@@ -871,6 +1014,18 @@ export class SigiRigEngine {
         this.options.onIdleActivity('idea', 'end');
       }
     }
+    if (this.winkTimer > 0) {
+      this.winkTimer = Math.max(0, this.winkTimer - dt);
+      if (this.winkTimer === 0 && this.options.onIdleActivity) {
+        this.options.onIdleActivity('wink', 'end');
+      }
+    }
+    if (this.dozeWakeTimer > 0) {
+      this.dozeWakeTimer = Math.max(0, this.dozeWakeTimer - dt);
+      if (this.dozeWakeTimer === 0 && this.options.onIdleActivity) {
+        this.options.onIdleActivity('dozeWake', 'end');
+      }
+    }
     this.bounceImpulse = damp(this.bounceImpulse, 0, 6.5, dt);
     this.idleMouthOverride = null;
 
@@ -883,9 +1038,32 @@ export class SigiRigEngine {
       if (n.age >= n.life) this.musicNotes.splice(i, 1);
     }
 
-    // Staged Idle Activity Scheduler (0-6s calm -> 6-20s light fidgets -> >20s playful/inviting)
+    // Update floating Zzz sleepy particles
+    for (let i = this.zzzParticles.length - 1; i >= 0; i--) {
+      const z = this.zzzParticles[i];
+      z.age += dt;
+      z.x += z.vx * dt + Math.sin(z.age * 2.6 + z.wobblePhase) * 22 * dt;
+      z.y += z.vy * dt;
+      if (z.age >= z.life) this.zzzParticles.splice(i, 1);
+    }
+
+    // Update floating farewell heart particles
+    for (let i = this.farewellHearts.length - 1; i >= 0; i--) {
+      const h = this.farewellHearts[i];
+      h.age += dt;
+      h.x += h.vx * dt + Math.sin(h.age * 3.8 + h.wobblePhase) * 20 * dt;
+      h.y += h.vy * dt;
+      if (h.age >= h.life) this.farewellHearts.splice(i, 1);
+    }
+
+    // Staged Idle Activity Scheduler (0-6s calm -> 6-20s light fidgets -> 20-90s playful -> >=90s sleepy dozeOff)
     if (this.state === 'idle' && !this.reducedMotion) {
-      const busyWithReaction = this.waveBoost > 0 || this.headpatTimer > 0 || this.noseBoopTimer > 0;
+      const busyWithReaction =
+        this.waveBoost > 0 ||
+        this.headpatTimer > 0 ||
+        this.noseBoopTimer > 0 ||
+        this.winkTimer > 0 ||
+        this.dozeWakeTimer > 0;
       if (this.activeIdle) {
         this.activeIdle.elapsed += dt;
         if (this.activeIdle.elapsed >= this.activeIdle.duration) {
@@ -898,11 +1076,18 @@ export class SigiRigEngine {
         this.idleElapsed += dt;
         this.idleCooldown -= dt;
         if (this.idleCooldown <= 0 && this.idleElapsed >= 6.0) {
-          const pool = this.idleElapsed < 20
-            ? ['lookAround', 'inviteWave']
-            : ['headsetVibe', 'yawnStretch', 'curiousLean', 'headsetVibe', 'inviteWave', 'lookAround'];
-          const choices = pool.filter((item) => item !== this.lastIdleName);
-          const pick = choices[Math.floor(Math.random() * choices.length)] || pool[0];
+          const dozeThreshold = Math.max(30, this.options.dozeAfterSeconds || 90);
+          let pick;
+          if (this.idleElapsed >= dozeThreshold && this.lastIdleName !== 'dozeOff') {
+            // After long inactivity (>90s), naturally nod off to attract kiosk passersby
+            pick = Math.random() < 0.72 ? 'dozeOff' : 'yawnStretch';
+          } else {
+            const pool = this.idleElapsed < 20
+              ? ['lookAround', 'inviteWave']
+              : ['headsetVibe', 'yawnStretch', 'curiousLean', 'headsetVibe', 'inviteWave', 'lookAround'];
+            const choices = pool.filter((item) => item !== this.lastIdleName);
+            pick = choices[Math.floor(Math.random() * choices.length)] || pool[0];
+          }
           this.triggerIdleActivity(pick, { fromUser: false });
         }
       }
@@ -990,6 +1175,90 @@ export class SigiRigEngine {
         tEyeL = Math.min(tEyeL, 0.12);
         tEyeR = Math.min(tEyeR, 0.12);
       }
+    } else if (this.state === 'connecting') {
+      // "Ketuk Headset" comm check pose when user presses Mulai ngobrol
+      const st = this.stateTime;
+      const tapBurst = st < 0.9 ? Math.sin(st * 15.5) * Math.exp(-st * 1.4) : Math.sin(st * 4.2) * 0.25;
+      tAngleX = 5.5 * motionScale + Math.sin(t * 1.8) * 1.6 * motionScale;
+      tAngleY = 3.5 * motionScale + Math.sin(t * 2.4) * 1.2 * motionScale;
+      tAngleZ = 7.0 * motionScale + tapBurst * 2.2 * motionScale;
+      tBodyY += 2.2 * motionScale;
+      tBodyZ += 1.4 * motionScale;
+      tEyeL = blinkEyeOpen * 1.07;
+      tEyeR = blinkEyeOpen * 1.07;
+      tEyeBallX = lerp(tEyeBallX, 0.18, 0.5);
+      tEyeBallY = lerp(tEyeBallY, -0.08, 0.5);
+      tEarL = 0.82 + Math.sin(t * 4.8) * 0.09;
+      tEarR = 0.85 + Math.cos(t * 4.8) * 0.09;
+      // Right hand raised to tap the outer rim of the right headset earcup cleanly
+      tArmRSh = -15 + tapBurst * 3.5 * motionScale;
+      tArmREl = -14 + tapBurst * 4.5 * motionScale;
+      tArmRWr = -8 + tapBurst * 6.0 * motionScale;
+      tArmLSh = -5 + Math.sin(t * 1.6) * 2.2 * motionScale;
+      tArmLEl = 4;
+      tCheek = 0.26;
+    } else if (this.state === 'apologetic') {
+      // Warm apologetic/error pose: droopy ears, gentle 2x head shake, slight sympathetic bow
+      const st = this.stateTime;
+      const shakeEnv = Math.exp(-st * 1.15);
+      const shake = Math.sin(st * 8.4) * 12.5 * shakeEnv * motionScale;
+      const bowIn = clamp((st - 0.55) / 0.8, 0, 1);
+      const bowEase = bowIn * bowIn * (3 - 2 * bowIn);
+      tAngleX = shake + Math.sin(t * 0.9) * 1.5 * motionScale;
+      tAngleY = (-3.5 - 7.5 * bowEase) * motionScale;
+      tAngleZ = (-4.0 - 4.5 * bowEase) * motionScale;
+      tBodyY = (-1.5 - 2.6 * bowEase) * motionScale;
+      tBodyZ = -1.6 * motionScale;
+      tEyeL = blinkEyeOpen * 0.82;
+      tEyeR = blinkEyeOpen * 0.82;
+      tEyeBallX = -0.22;
+      tEyeBallY = 0.34;
+      tEarL = -0.74 + Math.sin(t * 1.6) * 0.06;
+      tEarR = -0.74 - Math.sin(t * 1.6) * 0.06;
+      // Shoulders gently lowered
+      tArmLSh = 11 + Math.sin(t * 1.1) * 1.5 * motionScale;
+      tArmLEl = 10;
+      tArmRSh = 27 + Math.sin(t * 1.1) * 1.5 * motionScale;
+      tArmREl = 22;
+      tArmRWr = 11;
+      tCheek = 0.36;
+    } else if (this.state === 'farewell') {
+      // Respectful light bow (0..1.15s) followed by slow warm parting wave
+      const st = this.stateTime;
+      const bowP = clamp(st / 1.15, 0, 1);
+      const bow = Math.sin(bowP * Math.PI);
+      const waveEnv = clamp((st - 0.92) / 0.38, 0, 1);
+      const waveT = (st - 0.92) * 4.3;
+
+      tBodyY = lerp(-7.2 * bow * motionScale, 1.5 * motionScale, waveEnv);
+      tAngleY = lerp(-16.5 * bow * motionScale, 3.2 * motionScale, waveEnv);
+      tAngleZ = (3.5 * bow + (6.2 + Math.sin(st * 2.2) * 3.0) * waveEnv) * motionScale;
+      tBodyZ = Math.sin(st * 2.2) * 2.0 * waveEnv * motionScale;
+
+      // Warm smiling closed eyes during bow & peak wave
+      if (st < 1.95) {
+        tEyeL = Math.min(tEyeL, 0.05);
+        tEyeR = Math.min(tEyeR, 0.05);
+      }
+      tEarL = lerp(0.28, 0.58, waveEnv);
+      tEarR = lerp(0.28, 0.58, waveEnv);
+
+      // Arms tuck slightly during bow, then right arm lifts into slow gentle wave clear of headset
+      tArmLSh = lerp(7 * bow, -5, waveEnv);
+      tArmLEl = lerp(6 * bow, -3, waveEnv);
+      tArmRSh = lerp(18, -1 + Math.sin(waveT) * 8.5 * motionScale, waveEnv);
+      tArmREl = lerp(15, -5 + Math.sin(waveT - 0.6) * 12.5 * motionScale, waveEnv);
+      tArmRWr = lerp(8, Math.sin(waveT - 1.1) * 14 * motionScale, waveEnv);
+      tCheek = 0.82;
+
+      // Spawn a couple gentle warm hearts during the parting wave
+      if (waveEnv > 0.3) {
+        this._farewellHeartTimer -= dt;
+        if (this._farewellHeartTimer <= 0) {
+          this._spawnFarewellHeart();
+          this._farewellHeartTimer = 0.72 + Math.random() * 0.35;
+        }
+      }
     } else if (this.state === 'listening') {
       tAngleZ += 7.5 * motionScale;
       tAngleY += 3.0 * motionScale;
@@ -1070,6 +1339,74 @@ export class SigiRigEngine {
         tEarL = 0.55 * env;
         tEarR = 0.55 * env;
         tCheek = Math.max(tCheek, 0.55 * env);
+        // Cute friendly wink midway through inviting wave
+        if (p > 0.54 && p < 0.80) {
+          tEyeR = 0.04;
+          tEyeL = Math.max(tEyeL, 1.06);
+          tCheek = Math.max(tCheek, 0.72 * env);
+        }
+      } else if (act.name === 'dozeOff') {
+        // Sleepy kiosk standby: 2 gradual drowsy head-droops + floating Zzz
+        let droop = 0;
+        if (p < 0.16) {
+          // Getting sleepy
+          const sp = p / 0.16;
+          droop = 0.32 * Math.sin(sp * Math.PI * 0.5);
+          tEyeL = lerp(blinkEyeOpen, 0.28, sp);
+          tEyeR = lerp(blinkEyeOpen, 0.28, sp);
+        } else if (p < 0.46) {
+          // First slow drowsy nod down & slight half-jerk recovery
+          const sp = (p - 0.16) / 0.30;
+          if (sp < 0.78) {
+            droop = lerp(0.32, 0.82, sp / 0.78);
+          } else {
+            // Brief sleepy bob back up slightly
+            droop = lerp(0.82, 0.46, (sp - 0.78) / 0.22);
+          }
+          tEyeL = 0.05;
+          tEyeR = 0.05;
+        } else if (p < 0.86) {
+          // Second deeper nod down with peaceful Zzz breathing
+          const sp = (p - 0.46) / 0.40;
+          const settle = clamp(sp / 0.45, 0, 1);
+          droop = lerp(0.46, 1.0, settle * settle * (3 - 2 * settle)) + Math.sin(act.elapsed * 1.4) * 0.05;
+          tEyeL = 0.04;
+          tEyeR = 0.04;
+          // Soft peaceful breathing mouth "U"
+          const sleepBreath = (Math.sin(act.elapsed * 1.6) * 0.5 + 0.5);
+          if (sleepBreath > 0.45) {
+            this.idleMouthOverride = { viseme: 'U', open: (sleepBreath - 0.45) * 0.32 };
+          }
+        } else {
+          // Gentle natural wake-up if nobody moved cursor
+          const sp = (p - 0.86) / 0.14;
+          droop = lerp(1.0, 0, sp * sp * (3 - 2 * sp));
+          tEyeL = lerp(0.04, blinkEyeOpen, clamp((sp - 0.35) / 0.65, 0, 1));
+          tEyeR = lerp(0.04, blinkEyeOpen, clamp((sp - 0.35) / 0.65, 0, 1));
+          tCheek = Math.max(tCheek, 0.48 * Math.sin(sp * Math.PI));
+        }
+
+        // Ignore pointer tracking while dozing so Sigi stays genuinely asleep
+        tAngleX = Math.sin(act.elapsed * 0.55) * 2.5 * motionScale;
+        tAngleY = (-24 * droop + Math.sin(act.elapsed * 1.45) * 1.5) * motionScale;
+        tAngleZ = (-12.5 * droop + Math.sin(act.elapsed * 0.85) * 1.8) * motionScale;
+        tBodyY = -5.8 * droop * motionScale;
+        tBodyZ = -2.8 * droop * motionScale;
+        tEarL = -0.62 * droop;
+        tEarR = -0.62 * droop;
+        tArmLSh = lerp(tArmLSh, 9 * droop, 0.7);
+        tArmRSh = lerp(tArmRSh, 26 * droop + 12 * (1 - droop), 0.7);
+        tArmREl = lerp(tArmREl, 22, 0.7);
+        tCheek = Math.max(tCheek, 0.25 * droop);
+
+        // Emit floating Zzz particles as soon as Sigi nods off
+        if (p > 0.14 && p < 0.84) {
+          this._zzzTimer -= dt;
+          if (this._zzzTimer <= 0) {
+            this._spawnZzz();
+            this._zzzTimer = 0.8 + Math.random() * 0.3;
+          }
+        }
       } else if (act.name === 'headsetVibe') {
         // ~118 BPM groovy musical head-bob + floating notes
         const beat = act.elapsed * 12.35;
@@ -1184,6 +1521,61 @@ export class SigiRigEngine {
         tEarR = 0.3 * envG;
         tCheek = 0.96 * envG;
       }
+    }
+
+    // Startled wake-up from dozeOff -> wide eyes, perked ears, then shy blush recovery
+    if (this.dozeWakeTimer > 0) {
+      const wp = 1 - this.dozeWakeTimer / Math.max(this.dozeWakeDuration, 0.1);
+      if (wp < 0.38) {
+        // Sudden startled jolt awake!
+        const sp = Math.sin((wp / 0.38) * Math.PI);
+        tAngleY = lerp(tAngleY, 12.5 * motionScale, clamp(sp + 0.35, 0, 1));
+        tAngleZ = lerp(tAngleZ, 6.5 * sp * motionScale, 0.85);
+        tBodyY += 4.2 * sp * motionScale;
+        tEyeL = 1.14;
+        tEyeR = 1.14;
+        tEarL = 0.92;
+        tEarR = 0.92;
+        tArmLSh = -16;
+        tArmRSh = -10;
+        tArmREl = -14;
+        tCheek = 0.72;
+        this.idleMouthOverride = { viseme: 'O', open: 0.48 * sp + 0.14 };
+      } else {
+        // Embarrassed shy recovery with rosy blush & cute head wiggle
+        const rp = (wp - 0.38) / 0.62;
+        const envR = Math.sin(clamp((1 - rp) / 0.28, 0, 1) * Math.PI * 0.5);
+        tAngleY -= 3.5 * envR * motionScale;
+        tAngleZ += Math.sin(rp * Math.PI * 3.5) * 6.5 * envR * motionScale;
+        tEyeL = rp < 0.45 ? 0.05 : blinkEyeOpen;
+        tEyeR = rp < 0.45 ? 0.05 : blinkEyeOpen;
+        tEarL = 0.4 * envR;
+        tEarR = 0.4 * envR;
+        tCheek = Math.max(tCheek, 0.94 * envR);
+      }
+    }
+
+    // Playful single-eye Wink override (independent ParamEyeLOpen / ParamEyeROpen)
+    if (this.winkTimer > 0) {
+      const kp = 1 - this.winkTimer / Math.max(this.winkDuration, 0.1);
+      const envW =
+        Math.sin(clamp(kp / 0.18, 0, 1) * Math.PI * 0.5) *
+        Math.sin(clamp((1 - kp) / 0.22, 0, 1) * Math.PI * 0.5);
+      const dir = this.winkSide === 'left' ? -1 : 1;
+      tAngleZ += dir * 8.5 * envW * motionScale;
+      tAngleY += 3.2 * envW * motionScale;
+      if (this.winkSide === 'left') {
+        tEyeL = lerp(tEyeL, 0.04, clamp(envW * 1.4, 0, 1));
+        tEyeR = Math.max(tEyeR, blinkEyeOpen * (1 + 0.07 * envW));
+        tEarL = lerp(tEarL, 0.78, envW);
+        tEarR = lerp(tEarR, 0.32, envW);
+      } else {
+        tEyeR = lerp(tEyeR, 0.04, clamp(envW * 1.4, 0, 1));
+        tEyeL = Math.max(tEyeL, blinkEyeOpen * (1 + 0.07 * envW));
+        tEarR = lerp(tEarR, 0.78, envW);
+        tEarL = lerp(tEarL, 0.32, envW);
+      }
+      tCheek = Math.max(tCheek, 0.72 * envW);
     }
 
     // Eureka / lightbulb "answer found" brightening accent
@@ -1527,23 +1919,49 @@ export class SigiRigEngine {
       ctx.translate(-pivot.x, -pivot.y);
       this._drawPart(partId);
 
-      // Listening / Headset Vibe pulse rings around the yellow headset button
-      if (this.state === 'listening' || this.activeIdle?.name === 'headsetVibe') {
+      // Listening / Headset Vibe / Connecting pulse rings around headset earcup
+      if (
+        this.state === 'listening' ||
+        this.activeIdle?.name === 'headsetVibe' ||
+        (this.state === 'connecting' && side > 0)
+      ) {
         const isVibe = this.activeIdle?.name === 'headsetVibe';
+        const isConn = this.state === 'connecting';
         const bx = pivot.x + (side < 0 ? 12 : -12);
         const by = pivot.y - 6;
-        for (let r = 0; r < 2; r++) {
-          const p = (this.time * (isVibe ? 1.05 : 0.78) + r * 0.5) % 1;
+        const ringCount = isConn ? 3 : 2;
+        for (let r = 0; r < ringCount; r++) {
+          const p = (this.time * (isConn ? 1.15 : isVibe ? 1.05 : 0.78) + r / ringCount) % 1;
           ctx.save();
-          ctx.strokeStyle = isVibe ? '#FFE259' : '#F6D75D';
-          ctx.lineWidth = (isVibe ? 8 : 10) * (1 - p * 0.4);
-          ctx.globalAlpha = (1 - p) * (isVibe ? 0.65 : 0.85);
+          ctx.strokeStyle = isConn ? (r % 2 === 0 ? '#38BDF8' : '#FFE259') : isVibe ? '#FFE259' : '#F6D75D';
+          ctx.lineWidth = (isConn ? 9 : isVibe ? 8 : 10) * (1 - p * 0.45);
+          ctx.globalAlpha = (1 - p) * (isConn ? 0.9 : isVibe ? 0.65 : 0.85);
           ctx.beginPath();
-          ctx.arc(bx, by, 55 + p * (isVibe ? 105 : 125), 0, Math.PI * 2);
+          if (isConn) {
+            // Directional comm-signal wave arcs radiating outward from right headset
+            ctx.arc(bx + 26, by, 48 + p * 145, -Math.PI * 0.42, Math.PI * 0.42);
+          } else {
+            ctx.arc(bx, by, 55 + p * (isVibe ? 105 : 125), 0, Math.PI * 2);
+          }
           ctx.stroke();
           ctx.restore();
         }
+        // Pulsing comm LED glow on the right headset button while connecting
+        if (isConn) {
+          const ledPulse = 0.6 + 0.4 * Math.sin(this.time * 10);
+          ctx.save();
+          const ledGrad = ctx.createRadialGradient(bx, by, 4, bx, by, 42);
+          ledGrad.addColorStop(0, `rgba(125, 211, 252, ${0.95 * ledPulse})`);
+          ledGrad.addColorStop(0.5, `rgba(56, 189, 248, ${0.45 * ledPulse})`);
+          ledGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = ledGrad;
+          ctx.beginPath();
+          ctx.arc(bx, by, 42, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
+
       ctx.restore();
     };
 
@@ -1637,7 +2055,13 @@ export class SigiRigEngine {
     if (closedBlend > 0.02) {
       ctx.save();
       ctx.globalAlpha = closedBlend;
-      const smileStretch = this.state === 'success' || this.headpatTimer > 0 ? 1.09 : 1;
+      const smileStretch =
+        this.state === 'success' ||
+        this.state === 'farewell' ||
+        this.headpatTimer > 0 ||
+        this.winkTimer > 0
+          ? 1.09
+          : 1;
       ctx.scale(smileStretch, smileStretch);
       ctx.translate(-pv.mouth.x, -pv.mouth.y);
       this._drawPart('mulutClosed');
@@ -1851,8 +2275,155 @@ export class SigiRigEngine {
       ctx.restore();
     }
 
+    // Apologetic / Error cute illustrated sweat drop near right temple
+    if (this.state === 'apologetic') {
+      ctx.save();
+      const dropCycle = (this.stateTime * 0.58) % 1;
+      const dropY = 635 + dropCycle * 78;
+      const dropAlpha =
+        Math.sin(clamp(dropCycle / 0.2, 0, 1) * Math.PI * 0.5) *
+        clamp((1 - dropCycle) / 0.28, 0, 1);
+      const dropX = 1358 + nx * 24;
+      ctx.translate(dropX, dropY - ny * 16);
+      ctx.globalAlpha = dropAlpha * 0.95;
+
+      const grad = ctx.createLinearGradient(0, -44, 0, 36);
+      grad.addColorStop(0, '#E0F2FE');
+      grad.addColorStop(0.55, '#7DD3FC');
+      grad.addColorStop(1, '#38BDF8');
+
+      ctx.beginPath();
+      ctx.moveTo(0, -44);
+      ctx.bezierCurveTo(26, -6, 32, 22, 0, 34);
+      ctx.bezierCurveTo(-32, 22, -26, -6, 0, -44);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 9;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#3B2618';
+      ctx.stroke();
+
+      // Gloss highlight on sweat drop
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.beginPath();
+      ctx.ellipse(-8, 6, 6, 13, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Clear high-contrast disconnected signal badge floating cleanly above right ear/headset
+      ctx.save();
+      const pulse = 0.78 + 0.22 * Math.sin(this.time * 4.6);
+      const bobY = Math.sin(this.time * 2.8) * 8;
+      ctx.translate(1575, 425 + bobY);
+      ctx.globalAlpha = pulse;
+      ctx.lineCap = 'round';
+      // Soft dark badge pill behind signal icon for instant contrast on both navy & cream backgrounds
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.strokeStyle = '#3B2618';
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.arc(0, 0, 62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Signal arcs
+      for (let i = 0; i < 2; i++) {
+        const rad = 24 + i * 20;
+        ctx.strokeStyle = '#FFE259';
+        ctx.lineWidth = 8.5;
+        ctx.beginPath();
+        ctx.arc(0, 22, rad, -Math.PI * 0.78, -Math.PI * 0.22);
+        ctx.stroke();
+      }
+      // Signal dot
+      ctx.fillStyle = '#FFE259';
+      ctx.beginPath();
+      ctx.arc(0, 22, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Crisp coral-red slash indicating interrupted signal
+      ctx.strokeStyle = '#3B2618';
+      ctx.lineWidth = 15;
+      ctx.beginPath();
+      ctx.moveTo(-30, -28);
+      ctx.lineTo(30, 28);
+      ctx.stroke();
+      ctx.strokeStyle = '#FB7185';
+      ctx.lineWidth = 8.5;
+      ctx.beginPath();
+      ctx.moveTo(-30, -28);
+      ctx.lineTo(30, 28);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Startled "!" pop when jolting awake from dozeOff
+    if (this.dozeWakeTimer > 0) {
+      const wp = 1 - this.dozeWakeTimer / Math.max(this.dozeWakeDuration, 0.1);
+      if (wp < 0.44) {
+        const popT = clamp(wp / 0.12, 0, 1);
+        const fadeT = clamp((0.44 - wp) / 0.14, 0, 1);
+        const sc = (0.4 + 0.72 * Math.sin(popT * Math.PI * 0.65)) * fadeT;
+        ctx.save();
+        ctx.translate(1525, 430 - wp * 35);
+        ctx.rotate(0.18);
+        ctx.scale(Math.max(0.01, sc), Math.max(0.01, sc));
+        ctx.globalAlpha = fadeT;
+        ctx.lineCap = 'round';
+
+        // Exclamation bar
+        ctx.beginPath();
+        ctx.moveTo(0, -68);
+        ctx.lineTo(0, 14);
+        ctx.strokeStyle = '#3B2618';
+        ctx.lineWidth = 42;
+        ctx.stroke();
+        ctx.strokeStyle = '#FFE259';
+        ctx.lineWidth = 22;
+        ctx.stroke();
+
+        // Exclamation dot
+        ctx.beginPath();
+        ctx.arc(0, 52, 21, 0, Math.PI * 2);
+        ctx.fillStyle = '#3B2618';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, 52, 12, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFE259';
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Playful sparkle beside the winked eye (clear of headset cup edge)
+    if (this.winkTimer > 0) {
+      const kp = 1 - this.winkTimer / Math.max(this.winkDuration, 0.1);
+      const envW = Math.sin(clamp(kp / 0.2, 0, 1) * Math.PI * 0.5) * clamp((1 - kp) / 0.25, 0, 1);
+      const wx = (this.winkSide === 'left' ? 715 : 1335) + nx * 28;
+      const wy = 718 - ny * 22;
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.scale(envW * 0.92, envW * 0.92);
+      ctx.rotate(this.time * 2.2);
+      ctx.fillStyle = '#FFE259';
+      ctx.strokeStyle = '#3B2618';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const rad = i % 2 === 0 ? 36 : 13;
+        const ang = (i * Math.PI) / 4;
+        if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (
       this.state === 'success' ||
+      this.state === 'farewell' ||
       this.headpatTimer > 0 ||
       this.noseBoopTimer > 0 ||
       this.activeIdle?.name === 'curiousLean'
@@ -1903,6 +2474,58 @@ export class SigiRigEngine {
         ctx.strokeText(n.symbol, 0, 0);
         ctx.fillStyle = n.color;
         ctx.fillText(n.symbol, 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 7b. FLOATING SLEEPY "Zzz" PARTICLES (dozeOff idle)
+    if (this.zzzParticles.length > 0) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const z of this.zzzParticles) {
+        const tLife = z.age / z.life;
+        const alpha = Math.sin(clamp(tLife / 0.2, 0, 1) * Math.PI * 0.5) * clamp((1 - tLife) / 0.32, 0, 1);
+        const grow = 0.72 + tLife * 0.52;
+        const rot = Math.sin(z.age * 3.0 + z.wobblePhase) * 0.16;
+        ctx.save();
+        ctx.translate(z.x, z.y);
+        ctx.rotate(rot);
+        ctx.scale(grow, grow);
+        ctx.globalAlpha = alpha * 0.95;
+        ctx.font = `800 ${Math.round(z.size)}px "DM Sans", system-ui, sans-serif`;
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 12;
+        ctx.strokeStyle = '#3B2618';
+        ctx.strokeText('Z', 0, 0);
+        ctx.fillStyle = '#E0F2FE';
+        ctx.fillText('Z', 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 7c. FLOATING WARM FAREWELL HEARTS (farewell state)
+    if (this.farewellHearts.length > 0) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const h of this.farewellHearts) {
+        const tLife = h.age / h.life;
+        const alpha = Math.sin(clamp(tLife / 0.2, 0, 1) * Math.PI * 0.5) * clamp((1 - tLife) / 0.35, 0, 1);
+        const sc = 0.75 + Math.sin(clamp(tLife / 0.3, 0, 1) * Math.PI * 0.5) * 0.3;
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        ctx.rotate(Math.sin(h.age * 4 + h.wobblePhase) * 0.18);
+        ctx.scale(sc, sc);
+        ctx.globalAlpha = alpha * 0.92;
+        ctx.font = `700 ${Math.round(h.size)}px system-ui, sans-serif`;
+        ctx.lineWidth = 9;
+        ctx.strokeStyle = '#3B2618';
+        ctx.strokeText('♥', 0, 0);
+        ctx.fillStyle = h.color;
+        ctx.fillText('♥', 0, 0);
         ctx.restore();
       }
       ctx.restore();

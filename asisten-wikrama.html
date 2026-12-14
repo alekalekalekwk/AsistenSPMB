@@ -97,6 +97,7 @@
     const tombolSelesai = document.getElementById('selesai');
 
     const STATUS = {
+      connecting: 'Menyambung...',
       listening: 'Sigi mendengarkan. Silakan ngomong.',
       thinking: 'Sigi lagi nyari jawabannya...',
       speaking: 'Sigi sedang menjawab',
@@ -167,20 +168,20 @@
       batalkanResetBubble();
       if (!sedangTampilJawaban) return;
       const stateSaatIni = maskotEl.dataset.state;
-      if (stateSaatIni !== 'listening' && stateSaatIni !== 'idle') return;
+      if (stateSaatIni !== 'listening' && stateSaatIni !== 'idle' && stateSaatIni !== 'farewell') return;
 
       resetBubbleTimer = setTimeout(() => {
         resetBubbleTimer = null;
         if (!sedangTampilJawaban) return;
         const st = maskotEl.dataset.state;
-        if (st === 'speaking' || st === 'thinking') return;
+        if (st === 'speaking' || st === 'thinking' || st === 'connecting') return;
 
         if (ngobrol && st === 'listening') {
           sedangTampilJawaban = false;
           const teks = AJAKAN_LANJUT[lanjutIndex % AJAKAN_LANJUT.length];
           lanjutIndex++;
           gantiKataSigiHalus(teks, () => ngobrol && maskotEl.dataset.state === 'listening');
-        } else if (!ngobrol && st === 'idle') {
+        } else if (!ngobrol && (st === 'idle' || st === 'farewell')) {
           sedangTampilJawaban = false;
           bolehRotasiIdle = true;
           lastAjakanAt = Date.now();
@@ -253,6 +254,7 @@
       kataTamu.textContent = '';
       statusEl.textContent = 'Menyambung...';
       setNgobrol(true);
+      setMaskot('connecting');
       widget.call({ open: false });
       tombolSelesai.focus();
     });
@@ -261,19 +263,28 @@
 
     window.addEventListener('sigi:state', (event) => {
       const state = event.detail.state;
-      if (!['idle', 'listening', 'thinking', 'speaking'].includes(state)) return;
-      setMaskot(state);
+      if (!['idle', 'connecting', 'listening', 'thinking', 'speaking'].includes(state)) return;
+      const prevState = maskotEl.dataset.state;
       if (state === 'idle') {
         if (ngobrol) {
           statusEl.textContent = 'Obrolan selesai. Tekan "Mulai ngobrol" untuk tanya lagi.';
           kataTamu.textContent = '';
+          setNgobrol(false);
+          setMaskot('farewell', 2600);
+        } else {
+          setNgobrol(false);
+          setMaskot('idle');
         }
-        setNgobrol(false);
         tombolMulai.focus();
         if (sedangTampilJawaban) jadwalkanResetBubble();
         return;
       }
-      statusEl.textContent = STATUS[state];
+      setMaskot(state);
+      // Kedip satu mata ramah sesaat setelah Sigi selesai membacakan jawaban
+      if (prevState === 'speaking' && state === 'listening' && sedangTampilJawaban) {
+        sigiRig?.triggerWink?.('right', 0.95);
+      }
+      statusEl.textContent = STATUS[state] || STATUS_DEFAULT;
       if (state === 'listening') {
         kataTamu.textContent = '';
         tungguSepi();
@@ -322,7 +333,7 @@
       clearTimeout(fadeTimer);
       sedangTampilJawaban = false;
       setNgobrol(false);
-      setMaskot('idle');
+      setMaskot('apologetic', 4500);
       statusEl.textContent = 'Ada kendala';
       kataSigi.style.opacity = '1';
       kataSigi.textContent = event.detail.needsKey

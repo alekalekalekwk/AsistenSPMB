@@ -94,10 +94,14 @@ class CubismModelAdapter {
       const motionMap = {
         idle: 'Idle',
         greeting: 'TapBody',
+        connecting: 'Connecting',
         listening: 'Listening',
         thinking: 'Thinking',
         speaking: 'Speaking',
         success: 'Success',
+        farewell: 'Farewell',
+        apologetic: 'Apologetic',
+        error: 'Apologetic',
       };
       const group = motionMap[this.state];
       if (group) this.model.motion?.(group);
@@ -130,6 +134,8 @@ class CubismModelAdapter {
   triggerHeadpat() { this.model.motion?.('TapHead'); }
   triggerNoseBoop() { this.model.motion?.('TapHead'); }
   triggerIdea() {}
+  triggerWink() {}
+  wakeFromDoze() {}
   triggerIdleActivity() {}
 
   connectAudio(audioEl) {
@@ -237,9 +243,21 @@ export async function mountSigiMascot(target, options = {}) {
  * directly into a mounted Sigi mascot instance for synchronized animations & lip-sync.
  */
 export function bindSigiWidgetEvents(sigi) {
+  const validStates = [
+    'idle',
+    'connecting',
+    'listening',
+    'thinking',
+    'speaking',
+    'greeting',
+    'success',
+    'farewell',
+    'apologetic',
+    'error',
+  ];
   const onState = (e) => {
     const state = e.detail?.state;
-    if (!['idle', 'listening', 'thinking', 'speaking', 'greeting', 'success'].includes(state)) return;
+    if (!validStates.includes(state)) return;
     if (state !== 'speaking') sigi.stopSpeaking?.();
     sigi.setState(state);
   };
@@ -254,7 +272,7 @@ export function bindSigiWidgetEvents(sigi) {
   };
   const onError = () => {
     sigi.stopSpeaking?.();
-    sigi.setState('idle');
+    sigi.setState('apologetic', 4500);
   };
 
   window.addEventListener('sigi:state', onState);
