@@ -52,8 +52,499 @@
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
     }
+
+    /* ==================== Komponen Sidebar Asisten Admin (gaya Chrome Side Panel + komponen widget.js) ==================== */
+    .aa-panel {
+      --aa-primary: #0f766e;
+      --aa-on-primary: #ffffff;
+      --aa-accent: #bef264;
+      --aa-on-accent: #0b1f1d;
+      --aa-surface: #ffffff;
+      --aa-canvas: color-mix(in srgb, var(--aa-primary) 4.5%, #f3f5f8);
+      --aa-subtle: color-mix(in srgb, var(--aa-primary) 7%, #eef2f6);
+      --aa-border: color-mix(in srgb, var(--aa-primary) 11%, #e5e9f0);
+      --aa-border-strong: color-mix(in srgb, var(--aa-primary) 18%, #cbd5e1);
+      --aa-ink: #0f172a;
+      --aa-ink-secondary: #334155;
+      --aa-ink-muted: #526071;
+      --aa-width: 400px;
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 2147483002;
+      width: min(100vw, 420px);
+      display: flex;
+      overflow: hidden;
+      background: var(--aa-surface);
+      border-left: 1px solid var(--aa-border-strong);
+      color: var(--aa-ink);
+      transform: translateX(100%);
+      visibility: hidden;
+      pointer-events: none;
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 260ms;
+    }
+    .aa-panel[data-open="true"] {
+      transform: translateX(0);
+      visibility: visible;
+      pointer-events: auto;
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+    }
+    .aa-panel-inner {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .aa-resize-edge { display: none; }
+
+    @media (min-width: 1024px) {
+      .aa-panel {
+        position: relative;
+        top: auto;
+        right: auto;
+        bottom: auto;
+        z-index: 20;
+        flex: 0 0 auto;
+        height: 100dvh;
+        width: 0;
+        border-left-width: 0;
+        transform: none;
+        visibility: hidden;
+        pointer-events: none;
+        transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), border-left-width 200ms ease, visibility 0s linear 260ms;
+      }
+      .aa-panel[data-open="true"] {
+        width: var(--aa-width);
+        border-left-width: 1px;
+        transform: none;
+        visibility: visible;
+        pointer-events: auto;
+        transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), border-left-width 200ms ease, visibility 0s linear 0s;
+      }
+      .aa-panel[data-resizing="true"] {
+        transition: none;
+        user-select: none;
+      }
+      .aa-panel-inner {
+        width: var(--aa-width);
+        min-width: var(--aa-width);
+      }
+      .aa-resize-edge {
+        display: block;
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        z-index: 5;
+        width: 6px;
+        cursor: col-resize;
+        touch-action: none;
+        background: transparent;
+        transition: background 0.14s ease;
+      }
+      .aa-resize-edge:hover,
+      .aa-panel[data-resizing="true"] .aa-resize-edge {
+        background: color-mix(in srgb, var(--aa-primary) 28%, transparent);
+      }
+    }
+    @keyframes aa-content-in {
+      0% { opacity: 0; transform: translate3d(0, 10px, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes aa-bubble-in {
+      from { opacity: 0; transform: translateY(6px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes aa-tok-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .aa-panel[data-open="true"] .aa-welcome-row {
+      animation: aa-content-in 0.34s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .aa-row-enter { animation: aa-bubble-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .aa-stream-tok { animation: aa-tok-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .aa-md [hidden], .aa-stream-tok[hidden] { display: none; }
+
+    .aa-header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 10px 12px 14px;
+      background: var(--aa-primary);
+      color: var(--aa-on-primary);
+      box-shadow: 0 2px 10px -4px rgb(15 23 42 / 0.24);
+    }
+    .aa-avatar {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #fff7ea;
+      box-shadow: inset 0 0 0 2px var(--aa-accent);
+    }
+    .aa-avatar svg { width: 30px; height: 30px; }
+    .aa-header-text { flex: 1; min-width: 0; }
+    .aa-title { font-size: 14.5px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; }
+    .aa-subtitle { font-size: 12px; color: color-mix(in srgb, var(--aa-on-primary) 90%, transparent); line-height: 1.3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .aa-header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .aa-header :focus-visible { outline-color: var(--aa-on-primary); }
+    .aa-icon-btn {
+      width: 34px;
+      height: 38px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: inherit;
+      transition: background 0.14s ease, opacity 0.14s ease;
+    }
+    .aa-icon-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--aa-on-primary) 15%, transparent); }
+    .aa-icon-btn:disabled { opacity: 0.4; }
+    .aa-icon-btn svg { width: 17px; height: 17px; }
+
+    /* Area percakapan bergaya widget Sigi */
+    .aa-messages-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--aa-canvas);
+    }
+    .aa-messages {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 14px 14px 18px;
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--aa-primary) 22%, transparent) transparent;
+    }
+    .aa-messages::-webkit-scrollbar { width: 6px; }
+    .aa-messages::-webkit-scrollbar-track { background: transparent; }
+    .aa-messages::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--aa-primary) 20%, transparent);
+    }
+    .aa-day-pill {
+      align-self: center;
+      margin-bottom: 14px;
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--aa-primary) 8%, #ffffff);
+      color: var(--aa-ink-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .aa-row { display: flex; align-items: flex-end; gap: 8px; }
+    .aa-row + .aa-row { margin-top: 12px; }
+    .aa-row.grouped { margin-top: 4px; }
+    .aa-row.user { justify-content: flex-end; }
+    .aa-mini-avatar {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #fff7ea;
+      box-shadow: 0 1px 2px rgb(15 23 42 / 0.08), inset 0 0 0 1px color-mix(in srgb, var(--aa-accent) 55%, var(--aa-border));
+      margin-bottom: 1px;
+    }
+    .aa-mini-avatar svg { width: 22px; height: 22px; }
+    .aa-avatar-spacer { width: 28px; height: 1px; flex-shrink: 0; }
+    .aa-msg-col { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 85%; min-width: 0; }
+    .aa-row.user .aa-msg-col { align-items: flex-end; max-width: 82%; }
+    .aa-sender-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--aa-ink-muted);
+      padding-left: 6px;
+      margin-bottom: 1px;
+    }
+    .aa-bubble {
+      position: relative;
+      max-width: 100%;
+      padding: 10px 14px 8px;
+      border-radius: 18px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    .aa-bubble-body { position: relative; z-index: 1; }
+    .aa-bubble-tail {
+      position: absolute;
+      bottom: 0;
+      left: -6px;
+      width: 12px;
+      height: 16px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .aa-row.bot .aa-bubble {
+      background: var(--aa-surface);
+      color: var(--aa-ink);
+      filter: drop-shadow(0 1px 2px rgb(15 23 42 / 0.07)) drop-shadow(0 2px 6px rgb(15 23 42 / 0.03));
+    }
+    .aa-row.bot .aa-bubble-tail { color: var(--aa-surface); }
+    .aa-row.bot.group-mid .aa-bubble { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+    .aa-row.bot.group-first:not(.group-last) .aa-bubble { border-bottom-left-radius: 8px; }
+    .aa-row.bot.group-last:not(.group-first) .aa-bubble { border-top-left-radius: 8px; }
+    .aa-row.bot.group-last .aa-bubble { border-bottom-left-radius: 4px; }
+    .aa-row.user .aa-bubble {
+      background: var(--aa-primary);
+      color: var(--aa-on-primary);
+      filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--aa-primary) 24%, transparent));
+    }
+    .aa-row.user .aa-bubble-tail {
+      left: auto;
+      right: -6px;
+      transform: scaleX(-1);
+      color: var(--aa-primary);
+    }
+    .aa-row.user.group-mid .aa-bubble { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+    .aa-row.user.group-first:not(.group-last) .aa-bubble { border-bottom-right-radius: 8px; }
+    .aa-row.user.group-last:not(.group-first) .aa-bubble { border-top-right-radius: 8px; }
+    .aa-row.user.group-last .aa-bubble { border-bottom-right-radius: 4px; }
+    .aa-bubble-meta {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      margin-top: 4px;
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--aa-ink-muted);
+    }
+    .aa-row.user .aa-bubble-meta { color: color-mix(in srgb, var(--aa-on-primary) 78%, transparent); }
+    .aa-bubble.is-typing {
+      padding: 11px 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--aa-primary);
+    }
+    .aa-msg-actions { display: flex; align-items: center; gap: 4px; padding-left: 4px; margin-top: 1px; }
+    .aa-copy-btn {
+      min-height: 26px;
+      padding: 2px 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--aa-ink-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .aa-copy-btn:hover { background: color-mix(in srgb, var(--aa-primary) 8%, #ffffff); color: var(--aa-ink); }
+    .aa-copy-btn[data-copied="true"] { color: #15803d; }
+    .aa-copy-btn svg { width: 12.5px; height: 12.5px; flex-shrink: 0; }
+
+    /* Saran pertanyaan cepat berbentuk gelembung balasan (sama dengan widget.js) */
+    .aa-prompts {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 7px;
+      margin-top: 14px;
+      padding-left: 36px;
+    }
+    .aa-prompts-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--aa-ink-muted);
+      padding-right: 4px;
+    }
+    .aa-prompt-btn {
+      max-width: 100%;
+      min-height: 38px;
+      padding: 8px 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid color-mix(in srgb, var(--aa-primary) 22%, var(--aa-border));
+      border-radius: 18px 18px 5px 18px;
+      background: var(--aa-surface);
+      color: var(--aa-ink);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.35;
+      text-align: left;
+      box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .aa-prompt-btn:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--aa-primary) 6%, #ffffff);
+      border-color: color-mix(in srgb, var(--aa-primary) 48%, var(--aa-border));
+      box-shadow: 0 3px 8px -2px rgb(15 23 42 / 0.1);
+      transform: translateY(-1px);
+    }
+    .aa-prompt-btn:active:not(:disabled) { transform: translateY(0) scale(0.985); }
+    .aa-prompt-btn:disabled { opacity: 0.5; }
+    .aa-prompt-btn svg { width: 15px; height: 15px; flex-shrink: 0; color: var(--aa-ink-muted); transition: transform 0.14s ease, color 0.14s ease; }
+    .aa-prompt-btn:hover:not(:disabled) svg { color: var(--aa-primary); transform: translateX(2px); }
+
+    /* Kartu error & tombol gulir ke bawah */
+    .aa-error {
+      margin-top: 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid #fecaca;
+      border-radius: 14px;
+      background: #fef2f2;
+      color: #991b1b;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .aa-error svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+    .aa-scroll-bottom {
+      position: absolute;
+      left: 50%;
+      bottom: 12px;
+      z-index: 3;
+      transform: translateX(-50%);
+      min-height: 34px;
+      padding: 0 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--aa-border-strong);
+      border-radius: 999px;
+      background: var(--aa-surface);
+      color: var(--aa-ink);
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px -4px rgb(15 23 42 / 0.16), 0 2px 6px rgb(15 23 42 / 0.08);
+      transition: background 0.14s ease, transform 0.14s ease;
+    }
+    .aa-scroll-bottom:hover { background: var(--aa-canvas); transform: translateX(-50%) translateY(-1px); }
+    .aa-scroll-bottom[hidden] { display: none; }
+    .aa-scroll-bottom svg { width: 15px; height: 15px; }
+
+    /* Tray saran cepat yang bisa dibuka kapan saja */
+    .aa-quick-tray {
+      padding: 8px 12px;
+      border-top: 1px solid var(--aa-border);
+      background: var(--aa-canvas);
+      animation: aa-content-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .aa-quick-tray[hidden] { display: none; }
+
+    /* Composer kapsul terpadu (sama dengan widget.js) */
+    .aa-composer {
+      padding: 10px 12px 6px;
+      border-top: 1px solid var(--aa-border);
+      background: var(--aa-surface);
+    }
+    .aa-composer-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding: 5px 5px 5px 8px;
+      border: 1px solid var(--aa-border-strong);
+      border-radius: 24px;
+      background: var(--aa-canvas);
+      transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+    }
+    .aa-composer-box:focus-within {
+      background: var(--aa-surface);
+      border-color: var(--aa-primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--aa-primary) 16%, transparent);
+    }
+    .aa-composer textarea {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      min-height: 40px;
+      max-height: 120px;
+      padding: 9px 4px;
+      border: 0;
+      background: transparent;
+      color: var(--aa-ink);
+      font-size: 13.5px;
+      line-height: 1.45;
+      resize: none;
+      outline: none;
+      overflow-y: hidden;
+    }
+    .aa-composer textarea::placeholder { color: var(--aa-ink-muted); }
+    .aa-ideas-btn {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--aa-ink-secondary);
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .aa-ideas-btn:hover { background: var(--aa-subtle); color: var(--aa-primary); }
+    .aa-ideas-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--aa-primary) 12%, #ffffff); color: var(--aa-primary); }
+    .aa-ideas-btn svg { width: 18px; height: 18px; }
+    .aa-send {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 999px;
+      background: var(--aa-accent);
+      color: var(--aa-on-accent);
+      transition: filter 0.14s ease, transform 0.12s ease;
+    }
+    .aa-send:hover:not(:disabled) { filter: brightness(0.95); }
+    .aa-send:active:not(:disabled) { transform: scale(0.94); }
+    .aa-send:disabled { background: var(--aa-border); color: #64748b; }
+    .aa-send svg { width: 18px; height: 18px; }
+    .aa-footer {
+      padding: 4px 12px 9px;
+      background: var(--aa-surface);
+      color: var(--aa-ink-muted);
+      font-size: 11px;
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      .aa-panel {
+        width: 100vw;
+        border-left: 0;
+      }
+      .aa-composer textarea { font-size: 16px; }
+      .aa-footer { padding-bottom: max(9px, env(safe-area-inset-bottom)); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .skeleton { animation: none; background: #eaeae7; }
+      .aa-panel, .aa-panel[data-open="true"], .aa-welcome-row, .aa-row-enter, .aa-stream-tok, .aa-access, .aa-quick-tray { animation: none; transition: none; }
+      .aa-messages { scroll-behavior: auto; }
+      .aa-prompt-btn, .aa-prompt-btn svg, .aa-scroll-bottom, .aa-send, .aa-pill, .aa-pill svg { transition: none; }
     }
   </style>
 </head>
@@ -110,10 +601,73 @@
         </button>
         <nav id="breadcrumb" aria-label="Lokasi halaman" class="flex min-w-0 flex-1 items-center gap-0.5 text-sm"></nav>
         <span id="save-status" role="status" aria-live="polite" class="shrink-0 text-xs text-muted"></span>
+        <button id="btn-open-admin-assist" type="button" aria-controls="admin-assist-drawer" aria-expanded="false"
+          class="btn shrink-0 gap-1.5 rounded-full border-brand/25 bg-brand/8 pl-2 pr-3 text-brand-dark hover:border-brand/45 hover:bg-brand/15">
+          <span class="grid size-6 shrink-0 place-items-center rounded-full bg-[#fff7ea] ring-1 ring-[#bef264]" aria-hidden="true">
+            <svg viewBox="24 62 432 310" class="size-4"><g fill="none" stroke="#81502F" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><path d="M190 160 C185 132 181 107 176 78 M181 119 L151 99 M181 119 L183 88"/><path d="M290 160 C295 132 299 107 304 78 M299 119 L329 99 M299 119 L297 88"/></g><path d="M139 192 C105 159 57 153 35 181 C14 207 45 228 83 222 C111 218 132 207 145 199Z" fill="#C07D4E" stroke="#75492F" stroke-width="6"/><path d="M341 192 C375 159 423 153 445 181 C466 207 435 228 397 222 C369 218 348 207 335 199Z" fill="#C07D4E" stroke="#75492F" stroke-width="6"/><path d="M117 231 C117 159 169 125 240 125 C311 125 363 159 363 231 L359 284 C355 337 310 365 240 365 C170 365 125 337 121 284Z" fill="#D69A66" stroke="#75492F" stroke-width="6" stroke-linejoin="round"/><ellipse cx="190" cy="238" rx="18" ry="23" fill="#241A16"/><ellipse cx="290" cy="238" rx="18" ry="23" fill="#241A16"/><ellipse cx="196" cy="230" rx="7" ry="8.5" fill="#fff"/><ellipse cx="296" cy="230" rx="7" ry="8.5" fill="#fff"/><path d="M169 293 C177 270 204 259 240 259 C276 259 303 270 311 293 C319 319 295 346 263 353 C248 357 232 357 217 353 C185 346 161 319 169 293Z" fill="#FAEBCF"/><ellipse cx="240" cy="298" rx="18" ry="12" fill="#3B2920"/><path d="M220 321 C229 336 251 336 260 321" fill="none" stroke="#4B3326" stroke-width="6" stroke-linecap="round"/></svg>
+          </span>
+          <span class="hidden sm:inline font-semibold">Asisten Admin</span>
+          <span class="sm:hidden font-semibold">Bantuan</span>
+        </button>
         <a href="demo-wikrama.html" target="_blank" rel="noopener" class="btn hidden sm:inline-flex">Lihat di demo ↗</a>
       </header>
       <main id="view" tabindex="-1" class="flex-1 focus:outline-none lg:overflow-y-auto"></main>
     </div>
+
+    <!-- Sidebar Asisten Khusus Admin (mendorong konten seperti Gemini Side Panel di Chrome, tidak menimpa). -->
+    <div id="admin-assist-backdrop" class="fixed inset-0 z-[2147483001] bg-black/25 lg:hidden" hidden></div>
+    <aside id="admin-assist-drawer" aria-label="Asisten Admin Sigi" aria-hidden="true" data-open="false" class="aa-panel">
+      <div id="admin-assist-resize" class="aa-resize-edge" aria-hidden="true" title="Tarik untuk mengubah lebar sidebar"></div>
+      <div class="aa-panel-inner">
+        <header class="aa-header">
+          <span class="aa-avatar" aria-hidden="true">
+            <svg viewBox="24 62 432 310"><g fill="none" stroke="#81502F" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><path d="M190 160 C185 132 181 107 176 78 M181 119 L151 99 M181 119 L183 88"/><path d="M290 160 C295 132 299 107 304 78 M299 119 L329 99 M299 119 L297 88"/></g><path d="M139 192 C105 159 57 153 35 181 C14 207 45 228 83 222 C111 218 132 207 145 199Z" fill="#C07D4E" stroke="#75492F" stroke-width="6"/><path d="M341 192 C375 159 423 153 445 181 C466 207 435 228 397 222 C369 218 348 207 335 199Z" fill="#C07D4E" stroke="#75492F" stroke-width="6"/><path d="M121 190 C94 173 57 177 44 194 C36 205 54 211 80 207 C99 204 114 198 121 190Z" fill="#F2B6A0"/><path d="M359 190 C386 173 423 177 436 194 C444 205 426 211 400 207 C381 204 366 198 359 190Z" fill="#F2B6A0"/><path d="M117 231 C117 159 169 125 240 125 C311 125 363 159 363 231 L359 284 C355 337 310 365 240 365 C170 365 125 337 121 284Z" fill="#D69A66" stroke="#75492F" stroke-width="6" stroke-linejoin="round"/><ellipse cx="190" cy="238" rx="18" ry="23" fill="#241A16"/><ellipse cx="290" cy="238" rx="18" ry="23" fill="#241A16"/><ellipse cx="196" cy="230" rx="7" ry="8.5" fill="#fff"/><ellipse cx="296" cy="230" rx="7" ry="8.5" fill="#fff"/><path d="M169 293 C177 270 204 259 240 259 C276 259 303 270 311 293 C319 319 295 346 263 353 C248 357 232 357 217 353 C185 346 161 319 169 293Z" fill="#FAEBCF" stroke="#E8D1AB" stroke-width="3"/><ellipse cx="240" cy="298" rx="18" ry="12" fill="#3B2920"/><path d="M220 321 C229 336 251 336 260 321" fill="none" stroke="#4B3326" stroke-width="6" stroke-linecap="round"/></svg>
+          </span>
+          <div class="aa-header-text">
+            <h2 id="admin-assist-title" class="aa-title">Asisten Admin Sigi</h2>
+            <p id="admin-assist-context" class="aa-subtitle">Siap membantu mengelola dashboard</p>
+          </div>
+          <div class="aa-header-actions">
+            <button id="btn-reset-admin-assist" type="button" class="aa-icon-btn" aria-label="Mulai percakapan baru" title="Percakapan baru">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+            <button id="btn-close-admin-assist" type="button" class="aa-icon-btn" aria-label="Tutup Asisten Admin" title="Tutup">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="aa-messages-wrap">
+          <div id="admin-assist-messages" class="aa-messages" aria-live="polite"></div>
+          <button id="admin-assist-scroll-bottom" type="button" class="aa-scroll-bottom" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            <span>Pesan terbaru</span>
+          </button>
+        </div>
+
+        <div id="admin-assist-quick-tray" class="aa-quick-tray" hidden>
+          <div class="mb-1.5 flex items-center justify-between gap-2">
+            <span id="admin-assist-tray-label" class="text-[11px] font-semibold text-[#526071]">Saran cepat untuk halaman ini</span>
+            <button id="btn-close-quick-tray" type="button" class="text-[11px] font-semibold text-[#0f766e] hover:underline">Tutup</button>
+          </div>
+          <div id="admin-assist-prompts" class="flex flex-wrap gap-1.5" aria-label="Saran pertanyaan cepat"></div>
+        </div>
+
+        <form id="admin-assist-form" class="aa-composer">
+          <div class="aa-composer-box">
+            <button id="btn-toggle-quick-tray" type="button" class="aa-ideas-btn" aria-controls="admin-assist-quick-tray" aria-expanded="false" aria-label="Saran pertanyaan cepat" title="Saran pertanyaan untuk halaman ini">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+            </button>
+            <label for="admin-assist-input" class="sr-only">Tanya Asisten Admin</label>
+            <textarea id="admin-assist-input" rows="1" placeholder="Tanya Asisten Admin…"></textarea>
+            <button id="admin-assist-send" type="submit" aria-label="Kirim pertanyaan" class="aa-send">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+            </button>
+          </div>
+        </form>
+        <p class="aa-footer">Khusus admin · Tidak memotong kuota chat SPMB &amp; tidak masuk analitik</p>
+      </div>
+    </aside>
   </div>
 
   <!-- Data sekolah dan widget. Widget di pojok kanan bawah dipakai untuk menguji chatbot dengan isi dashboard terbaru. -->
@@ -150,6 +704,23 @@ const el = {
   breadcrumb: document.getElementById('breadcrumb'),
   status: document.getElementById('save-status'),
   view: document.getElementById('view'),
+  assistOpen: document.getElementById('btn-open-admin-assist'),
+  assistClose: document.getElementById('btn-close-admin-assist'),
+  assistReset: document.getElementById('btn-reset-admin-assist'),
+  assistBackdrop: document.getElementById('admin-assist-backdrop'),
+  assistDrawer: document.getElementById('admin-assist-drawer'),
+  assistResize: document.getElementById('admin-assist-resize'),
+  assistContext: document.getElementById('admin-assist-context'),
+  assistMessages: document.getElementById('admin-assist-messages'),
+  assistScrollBottom: document.getElementById('admin-assist-scroll-bottom'),
+  assistQuickTray: document.getElementById('admin-assist-quick-tray'),
+  assistTrayLabel: document.getElementById('admin-assist-tray-label'),
+  assistToggleQuickTray: document.getElementById('btn-toggle-quick-tray'),
+  assistCloseQuickTray: document.getElementById('btn-close-quick-tray'),
+  assistPrompts: document.getElementById('admin-assist-prompts'),
+  assistForm: document.getElementById('admin-assist-form'),
+  assistInput: document.getElementById('admin-assist-input'),
+  assistSend: document.getElementById('admin-assist-send'),
 };
 
 if (!api) {
@@ -438,6 +1009,7 @@ function setStatus(text, isError = false) {
 function persist({ now = false } = {}) {
   clearTimeout(saveTimer);
   setStatus('Menyimpan…');
+  refreshAdminAssistState();
   const run = () => {
     try {
       if (serverMode && demoReadOnly) {
@@ -2387,6 +2959,1003 @@ const VIEWS = {
   pendaftar: renderLeads,
 };
 
+/* ==================== Asisten Khusus Admin (Tahap 1 & 2) ==================== */
+
+const ASSIST_VIEW_META = {
+  info: {
+    label: 'Info sekolah',
+    prompts: [
+      'Cek kelengkapan data sekolah saya',
+      'Topik SPMB penting apa yang belum ada?',
+      'Bantu rapikan catatan mentah jadi teks Info sekolah',
+    ],
+  },
+  halaman: {
+    label: 'Editor halaman info',
+    prompts: [
+      'Review dan rapikan isi halaman yang sedang saya buka ini',
+      'Apa informasi yang masih kurang di halaman ini?',
+      'Ubah halaman ini jadi poin-poin yang mudah dibaca Sigi',
+    ],
+  },
+  dokumen: {
+    label: 'Dokumen PDF',
+    prompts: [
+      'PDF saya hasil scan dan tidak terbaca, harus bagaimana?',
+      'Bagaimana cara kerja PDF dan batas 60.000 karakter?',
+      'Kapan sebaiknya pakai PDF vs halaman Info sekolah?',
+    ],
+  },
+  uji: {
+    label: 'Uji chatbot',
+    prompts: [
+      'Kenapa chatbot Sigi menjawab "belum tersedia"?',
+      'Berikan contoh pertanyaan uji untuk mengecek kesiapan Sigi',
+      'Apa fungsi tombol Lihat system prompt di halaman ini?',
+    ],
+  },
+  tampilan: {
+    label: 'Tampilan widget',
+    prompts: [
+      'Buatkan contoh pesan sapaan dan 4 saran pertanyaan yang menarik',
+      'Tips memilih warna dan sapaan widget agar nyaman dibaca',
+      'Apa pengaruh pilihan suara dan ekspresi suara?',
+    ],
+  },
+  pasang: {
+    label: 'Pasang di website',
+    prompts: [
+      'Panduan langkah pasang widget di website HTML atau WordPress',
+      'Kenapa Domain Allowlist wajib diisi?',
+      'Apa bedanya Publishable Key dan Secret Key?',
+    ],
+  },
+  percakapan: {
+    label: 'Percakapan & Analitik',
+    prompts: [
+      'Cara menindaklanjuti daftar pertanyaan yang belum terjawab',
+      'Apa arti metrik di halaman Percakapan ini?',
+      'Cek pertanyaan belum terjawab di sekolah saya',
+    ],
+  },
+  pendaftar: {
+    label: 'Calon pendaftar',
+    prompts: [
+      'Dari mana data calon pendaftar ini masuk?',
+      'Bagaimana alur tindak lanjut status pendaftar?',
+      'Cek apakah ada calon pendaftar baru yang belum dihubungi',
+    ],
+  },
+};
+
+const ASSIST_TOPIC_RULES = [
+  { label: 'Alur pendaftaran', pattern: /\b(alur|cara daftar|pendaftaran|registrasi|portal|langkah|daftar)\b/i },
+  { label: 'Jadwal & gelombang', pattern: /\b(jadwal|gelombang|tanggal|dibuka|ditutup|periode|tahun ajaran)\b/i },
+  { label: 'Syarat & berkas', pattern: /\b(syarat|persyaratan|berkas|dokumen|rapor|ijazah|akta|kk|kartu keluarga)\b/i },
+  { label: 'Jurusan / program', pattern: /\b(jurusan|program|keahlian|kompetensi|kurikulum|ekskul|ekstrakurikuler|fasilitas)\b/i },
+  { label: 'Biaya / beasiswa', pattern: /\b(biaya|spp|uang|daftar ulang|beasiswa|gratis|keringanan|kip)\b/i },
+  { label: 'Kontak resmi CS', pattern: /\b(kontak|whatsapp|wa\b|telepon|telp|hubungi|cs\b|alamat|email|instagram)\b/i },
+];
+
+const INTERNAL_ROUTE_RE = /^#\/(?:info|dokumen|uji|tampilan|pasang|percakapan|pendaftar|halaman\/[A-Za-z0-9_-]+)$/;
+
+// Ikon SVG statis dari widget Sigi (tidak pernah berisi data pengguna).
+const AA_ICONS = {
+  kijang: '<svg viewBox="24 62 432 310" aria-hidden="true"><g fill="none" stroke="#81502F" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><path d="M190 160 C185 132 181 107 176 78 M181 119 L151 99 M181 119 L183 88"/><path d="M290 160 C295 132 299 107 304 78 M299 119 L329 99 M299 119 L297 88"/></g><path d="M139 192 C105 159 57 153 35 181 C14 207 45 228 83 222 C111 218 132 207 145 199Z" fill="#C07D4E" stroke="#75492F" stroke-width="6"/><path d="M341 192 C375 159 423 153 445 181 C466 207 435 228 397 222 C369 218 348 207 335 199Z" fill="#C07D4E" stroke="#75492F" stroke-width="6"/><path d="M121 190 C94 173 57 177 44 194 C36 205 54 211 80 207 C99 204 114 198 121 190Z" fill="#F2B6A0"/><path d="M359 190 C386 173 423 177 436 194 C444 205 426 211 400 207 C381 204 366 198 359 190Z" fill="#F2B6A0"/><path d="M117 231 C117 159 169 125 240 125 C311 125 363 159 363 231 L359 284 C355 337 310 365 240 365 C170 365 125 337 121 284Z" fill="#D69A66" stroke="#75492F" stroke-width="6" stroke-linejoin="round"/><ellipse cx="190" cy="238" rx="18" ry="23" fill="#241A16"/><ellipse cx="290" cy="238" rx="18" ry="23" fill="#241A16"/><ellipse cx="196" cy="230" rx="7" ry="8.5" fill="#fff"/><ellipse cx="296" cy="230" rx="7" ry="8.5" fill="#fff"/><path d="M169 293 C177 270 204 259 240 259 C276 259 303 270 311 293 C319 319 295 346 263 353 C248 357 232 357 217 353 C185 346 161 319 169 293Z" fill="#FAEBCF" stroke="#E8D1AB" stroke-width="3"/><ellipse cx="240" cy="298" rx="18" ry="12" fill="#3B2920"/><path d="M220 321 C229 336 251 336 260 321" fill="none" stroke="#4B3326" stroke-width="6" stroke-linecap="round"/></svg>',
+  bubbleTail: '<svg class="aa-bubble-tail" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 1C6 8.5 4 12.5 0.6 15.1C0 15.6 0.4 16 1.2 16H11V1Z" fill="currentColor"/></svg>',
+  chevronRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+  messageLoading: '<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="4" cy="12" r="2" fill="currentColor"><animate id="aa_spin_a" begin="0;aa_spin_c.end+0.25s" attributeName="cy" calcMode="spline" dur="0.6s" values="12;6;12" keySplines=".33,.66,.66,1;.33,0,.66,.33"/></circle><circle cx="12" cy="12" r="2" fill="currentColor"><animate begin="aa_spin_a.begin+0.1s" attributeName="cy" calcMode="spline" dur="0.6s" values="12;6;12" keySplines=".33,.66,.66,1;.33,0,.66,.33"/></circle><circle cx="20" cy="12" r="2" fill="currentColor"><animate id="aa_spin_c" begin="aa_spin_a.begin+0.2s" attributeName="cy" calcMode="spline" dur="0.6s" values="12;6;12" keySplines=".33,.66,.66,1;.33,0,.66,.33"/></circle></svg>',
+  messageLoadingStatic: '<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="4" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="20" cy="12" r="2" fill="currentColor"/></svg>',
+};
+
+const assistReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
+function assistFormatTime(ts) {
+  const date = ts ? new Date(ts) : new Date();
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${hh}.${mm}`;
+}
+
+function makeStaticIcon(svgMarkup, className = '') {
+  const holder = document.createElement('span');
+  if (className) holder.className = className;
+  holder.innerHTML = svgMarkup;
+  return holder.firstElementChild || holder;
+}
+
+let assistOpenState = false;
+let assistCloseTimer = null;
+let assistMessages = [];
+let assistGreetingTime = '';
+let assistSending = false;
+let assistAbort = null;
+let assistLoadedKey = null;
+let assistReveal = null;
+
+function assistStorageKey() {
+  return `sigi_admin_assist_v1:${school?.id || 'local'}`;
+}
+
+function loadAssistHistory() {
+  const key = assistStorageKey();
+  if (assistLoadedKey === key) return;
+  assistLoadedKey = key;
+  try {
+    const raw = sessionStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    assistMessages = Array.isArray(parsed)
+      ? parsed.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').slice(-24)
+      : [];
+  } catch {
+    assistMessages = [];
+  }
+}
+
+function saveAssistHistory() {
+  try {
+    sessionStorage.setItem(assistStorageKey(), JSON.stringify(assistMessages.filter((m) => !m.isError).slice(-24)));
+  } catch {
+    // Abaikan jika sessionStorage tidak tersedia.
+  }
+}
+
+function computeClientReadiness() {
+  const pages = Array.isArray(school?.pages) ? school.pages : [];
+  const docs = Array.isArray(school?.documents) ? school.documents : [];
+  const suggestions = (Array.isArray(school?.suggestions) ? school.suggestions : []).filter((s) => String(s || '').trim());
+  const origins = Array.isArray(school?.allowedOrigins) ? school.allowedOrigins : [];
+  const contextLen = api.data.compileContext(school).length;
+  const combined = [
+    ...pages.filter((p) => (p?.body || '').trim().length > 0).map((p) => `${p?.title || ''}\n${p?.body || ''}`),
+    ...docs.filter((d) => (d?.text || '').trim().length > 0).map((d) => `${d?.name || ''}\n${String(d?.text || '').slice(0, 6000)}`),
+  ].join('\n');
+  const missingTopics = ASSIST_TOPIC_RULES.filter((r) => !r.pattern.test(combined)).map((r) => r.label);
+  const hasMap = Boolean(school?.province && school?.city);
+
+  const items = [
+    {
+      label: 'Info sekolah terisi',
+      done: pages.some((p) => (p?.body || '').trim().length >= 80) && missingTopics.length <= 2,
+      route: '#/info',
+      detail: missingTopics.length > 0
+        ? `${pages.length} halaman · belum terdeteksi: ${missingTopics.slice(0, 2).join(', ')}`
+        : `${pages.length} halaman · ${numberFormat.format(contextLen)} karakter`,
+      askPrompt: 'Cek kelengkapan halaman Info sekolah saya dan beri tahu topik apa yang perlu dilengkapi.',
+    },
+    {
+      label: 'Profil & lokasi peta',
+      done: school?.showOnMap === false || (hasMap && Boolean(school?.level)),
+      route: '#/info',
+      detail: school?.showOnMap === false
+        ? 'Disembunyikan dari peta publik'
+        : (hasMap ? `${school.city}, ${school.province}` : 'Provinsi, Kota, atau Jenjang belum lengkap'),
+      askPrompt: 'Bagaimana cara melengkapi Profil & lokasi peta Sigi agar sekolah muncul dengan rapi di peta?',
+    },
+    {
+      label: 'Sapaan & saran widget',
+      done: Boolean((school?.greeting || '').trim()) && suggestions.length >= 2,
+      route: '#/tampilan',
+      detail: `${suggestions.length} saran pertanyaan${(school?.greeting || '').trim() ? '' : ' · sapaan kosong'}`,
+      askPrompt: 'Buatkan contoh pesan sapaan dan 4 saran pertanyaan cepat yang cocok untuk sekolah saya.',
+    },
+    {
+      label: 'Domain Allowlist website',
+      done: serverMode ? origins.length > 0 : true,
+      route: '#/pasang',
+      detail: serverMode
+        ? (origins.length > 0 ? `${origins.length} domain terdaftar` : 'Belum diisi (wajib sebelum embed)')
+        : 'Aktif saat terhubung server Sigi',
+      askPrompt: 'Bagaimana cara mengisi Domain Allowlist dan memasang widget Sigi di website sekolah?',
+    },
+    {
+      label: 'Dokumen PDF brosur (opsional)',
+      done: docs.length > 0,
+      route: '#/dokumen',
+      detail: docs.length > 0 ? `${docs.length} PDF terbaca` : 'Belum ada PDF diunggah',
+      askPrompt: 'Apakah saya perlu mengunggah brosur PDF di menu Dokumen PDF, dan apa tipsnya?',
+    },
+  ];
+  const doneCount = items.filter((item) => item.done).length;
+  return { items, doneCount, total: items.length, missingTopics, contextLen };
+}
+
+function navigateFromAssist(hash) {
+  if (!INTERNAL_ROUTE_RE.test(hash)) return;
+  location.hash = hash;
+  if (!desktop.matches) closeAdminAssist();
+}
+
+function appendInlineMarkdown(parent, text) {
+  const tokenRe = /(\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|~~([^~\n]+)~~|\*([^*\n]+)\*|`([^`]+)`)/g;
+  let lastIndex = 0;
+  let match;
+  while ((match = tokenRe.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parent.append(document.createTextNode(text.slice(lastIndex, match.index)));
+    }
+    if (match[2] !== undefined && match[3] !== undefined) {
+      const label = match[2];
+      const href = match[3].trim();
+      if (INTERNAL_ROUTE_RE.test(href)) {
+        const jumpBtn = make('button', 'mx-0.5 inline-flex items-center gap-0.5 rounded-full border border-[#0f766e]/20 bg-[#ccfbf1]/80 px-2 py-0.5 text-[12px] font-semibold text-[#115e59] transition-colors hover:bg-[#99f6e4]', `${label} ↗`);
+        jumpBtn.type = 'button';
+        jumpBtn.addEventListener('click', () => navigateFromAssist(href));
+        parent.append(jumpBtn);
+      } else if (/^https?:\/\//i.test(href)) {
+        const ext = make('a', 'font-semibold text-[#0f766e] underline decoration-[#0f766e]/40 underline-offset-2 hover:decoration-[#0f766e]', label);
+        ext.href = href;
+        ext.target = '_blank';
+        ext.rel = 'noopener noreferrer';
+        parent.append(ext);
+      } else {
+        parent.append(document.createTextNode(label));
+      }
+    } else if (match[4] !== undefined) {
+      parent.append(make('strong', 'font-semibold text-[#0f172a]', match[4]));
+    } else if (match[5] !== undefined) {
+      parent.append(make('del', 'text-[#64748b] line-through', match[5]));
+    } else if (match[6] !== undefined) {
+      parent.append(make('em', 'italic text-[#334155]', match[6]));
+    } else if (match[7] !== undefined) {
+      parent.append(make('code', 'rounded-md border border-[#e2e8f0] bg-[#f1f5f9] px-1.5 py-0.5 font-mono text-[11.5px] font-medium text-[#0f766e]', match[7]));
+    }
+    lastIndex = tokenRe.lastIndex;
+  }
+  if (lastIndex < text.length) {
+    parent.append(document.createTextNode(text.slice(lastIndex)));
+  }
+}
+
+const AA_CALLOUT_ICONS = {
+  tip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="mt-0.5 size-3.5 shrink-0"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="mt-0.5 size-3.5 shrink-0"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="mt-0.5 size-3.5 shrink-0"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+};
+
+function renderProseBlock(container, proseText) {
+  const lines = proseText.replace(/\r\n/g, '\n').split('\n');
+  let i = 0;
+  const isSpecialLine = (s) => /^#{1,3}\s+/.test(s)
+    || /^---+$/.test(s)
+    || /^>\s?/.test(s)
+    || /^[-*•]\s+/.test(s)
+    || /^\d+\.\s+/.test(s)
+    || /^\|.+\|$/.test(s);
+
+  while (i < lines.length) {
+    const line = lines[i].trim();
+    if (!line) {
+      i++;
+      continue;
+    }
+    if (/^---+$/.test(line)) {
+      container.append(make('hr', 'my-2 border-0 border-t border-[#e5e9f0]'));
+      i++;
+      continue;
+    }
+    const headingMatch = line.match(/^#{1,3}\s+(.+)$/);
+    if (headingMatch) {
+      const h = make('div', 'flex items-center gap-1.5 pt-1.5 text-[12px] font-bold uppercase tracking-wide text-[#0f766e]');
+      const bar = make('span', 'aa-bullet-dot h-3.5 w-1 shrink-0 rounded-full bg-[#0f766e]');
+      bar.setAttribute('aria-hidden', 'true');
+      const label = make('span', '');
+      appendInlineMarkdown(label, headingMatch[1]);
+      h.append(bar, label);
+      container.append(h);
+      i++;
+      continue;
+    }
+    if (/^>\s?/.test(line)) {
+      const quoteLines = [];
+      while (i < lines.length && /^>\s?/.test(lines[i].trim())) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ''));
+        i++;
+      }
+      const firstText = quoteLines[0] || '';
+      const isWarn = /^(?:\*\*)?(?:peringatan|penting|perhatian)\b/i.test(firstText);
+      const isTip = /^(?:\*\*)?(?:tips?|saran|rekomendasi)\b/i.test(firstText);
+      const toneClass = isWarn
+        ? 'border-[#d97706] bg-[#fffbeb] text-[#92400e]'
+        : (isTip
+          ? 'border-[#0f766e] bg-[#f0fdfa] text-[#115e59]'
+          : 'border-[#64748b]/60 bg-[#f8fafc] text-[#334155]');
+      const iconKey = isWarn ? 'warn' : (isTip ? 'tip' : 'note');
+      const bq = make('blockquote', `flex items-start gap-2 rounded-r-xl border-l-[3px] px-3 py-2 text-[12.5px] leading-relaxed ${toneClass}`);
+      bq.append(makeStaticIcon(AA_CALLOUT_ICONS[iconKey]));
+      const bqText = make('div', 'min-w-0 flex-1');
+      quoteLines.forEach((part, idx) => {
+        if (idx > 0) bqText.append(document.createElement('br'));
+        appendInlineMarkdown(bqText, part);
+      });
+      bq.append(bqText);
+      container.append(bq);
+      continue;
+    }
+    if (/^\|.+\|$/.test(line) && i + 1 < lines.length && /^\|[\s:-]+\|$/.test(lines[i + 1].trim())) {
+      const splitRow = (r) => r.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const headers = splitRow(line);
+      i += 2;
+      const bodyRows = [];
+      while (i < lines.length && /^\|.+\|$/.test(lines[i].trim())) {
+        bodyRows.push(splitRow(lines[i].trim()));
+        i++;
+      }
+      const tblWrap = make('div', 'overflow-x-auto rounded-xl border border-[#e5e9f0] bg-white');
+      const tbl = make('table', 'w-full border-collapse text-left text-[12px]');
+      const thead = make('thead', 'bg-[#f8fafc] text-[#475569]');
+      const trHead = make('tr', 'border-b border-[#e5e9f0]');
+      for (const hCell of headers) {
+        const th = make('th', 'px-2.5 py-1.5 font-semibold');
+        appendInlineMarkdown(th, hCell);
+        trHead.append(th);
+      }
+      thead.append(trHead);
+      const tbody = make('tbody', 'divide-y divide-[#eef2f6]');
+      for (const rCells of bodyRows) {
+        const tr = make('tr', '');
+        rCells.forEach((cell) => {
+          const td = make('td', 'px-2.5 py-1.5 align-top text-[#0f172a]');
+          appendInlineMarkdown(td, cell);
+          tr.append(td);
+        });
+        tbody.append(tr);
+      }
+      tbl.append(thead, tbody);
+      tblWrap.append(tbl);
+      container.append(tblWrap);
+      continue;
+    }
+    if (/^[-*•]\s+/.test(line)) {
+      const ul = make('ul', 'space-y-1.5 pl-0.5');
+      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
+        const li = make('li', 'flex items-start gap-2 leading-relaxed');
+        const dot = make('span', 'aa-bullet-dot mt-[8px] size-1.5 shrink-0 rounded-full bg-[#0f766e]/70');
+        dot.setAttribute('aria-hidden', 'true');
+        const body = make('span', 'min-w-0 flex-1');
+        appendInlineMarkdown(body, lines[i].trim().replace(/^[-*•]\s+/, ''));
+        li.append(dot, body);
+        ul.append(li);
+        i++;
+      }
+      container.append(ul);
+      continue;
+    }
+    if (/^\d+\.\s+/.test(line)) {
+      const ol = make('ol', 'space-y-2 pl-0.5');
+      let stepNum = 1;
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        const li = make('li', 'flex items-start gap-2 leading-relaxed');
+        const badge = make('span', 'aa-bullet-dot mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full bg-[#ccfbf1] text-[10.5px] font-bold tabular-nums text-[#115e59]', String(stepNum++));
+        badge.setAttribute('aria-hidden', 'true');
+        const body = make('span', 'min-w-0 flex-1');
+        appendInlineMarkdown(body, lines[i].trim().replace(/^\d+\.\s+/, ''));
+        li.append(badge, body);
+        ol.append(li);
+        i++;
+      }
+      container.append(ol);
+      continue;
+    }
+    const paraLines = [];
+    while (i < lines.length && lines[i].trim() && !isSpecialLine(lines[i].trim())) {
+      paraLines.push(lines[i].trim());
+      i++;
+    }
+    const p = make('p', 'leading-relaxed text-[#1e293b]');
+    paraLines.forEach((part, idx) => {
+      if (idx > 0) p.append(document.createElement('br'));
+      appendInlineMarkdown(p, part);
+    });
+    container.append(p);
+  }
+}
+
+function renderAdminMarkdown(text) {
+  const root = make('div', 'aa-md space-y-2 whitespace-normal text-[13.5px] text-[#0f172a] break-words');
+  const fenceRe = /```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g;
+  let lastIndex = 0;
+  let match;
+  while ((match = fenceRe.exec(text)) !== null) {
+    const before = text.slice(lastIndex, match.index);
+    if (before.trim()) renderProseBlock(root, before);
+
+    const draftText = match[1].replace(/\n$/, '');
+    const card = make('div', 'overflow-hidden rounded-xl border border-[#d9e4e2] bg-[#f8fafc]');
+    const bar = make('div', 'flex items-center justify-between gap-2 border-b border-[#e5e9f0] bg-white px-3 py-1.5');
+    bar.append(make('span', 'text-[11px] font-bold text-[#0f766e]', 'Draf siap salin'));
+    const copyBtn = make('button', 'inline-flex min-h-7 items-center gap-1 rounded-full border border-[#cbd5e1] bg-white px-2.5 text-[11px] font-semibold text-[#0f172a] transition-colors hover:bg-[#f1f5f9]');
+    copyBtn.type = 'button';
+    const setDraftCopyLabel = (copied) => {
+      copyBtn.replaceChildren(
+        makeStaticIcon(copied ? AA_ICONS.check : AA_ICONS.copy),
+        make('span', '', copied ? 'Tersalin' : 'Salin draf'),
+      );
+      copyBtn.firstChild?.classList?.add('size-3');
+      copyBtn.style.color = copied ? '#15803d' : '';
+    };
+    setDraftCopyLabel(false);
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(draftText);
+        setDraftCopyLabel(true);
+        setTimeout(() => setDraftCopyLabel(false), 1600);
+      } catch {
+        copyBtn.textContent = 'Gagal salin';
+        setTimeout(() => setDraftCopyLabel(false), 1600);
+      }
+    });
+    bar.append(copyBtn);
+    const pre = make('pre', 'max-h-60 overflow-auto whitespace-pre-wrap break-words p-3 font-mono text-xs leading-relaxed text-[#0f172a]', draftText);
+    card.append(bar, pre);
+    root.append(card);
+
+    lastIndex = fenceRe.lastIndex;
+  }
+  const tail = text.slice(lastIndex);
+  if (tail.trim()) renderProseBlock(root, tail);
+  return root;
+}
+
+/* Animasi muncul bertahap 60fps per potongan kata (selaras widget.js, hormati prefers-reduced-motion) */
+function buildAssistRevealTokens(text) {
+  const fragment = renderAdminMarkdown(text);
+  for (const node of fragment.querySelectorAll('*')) {
+    if (node.closest('svg') || node.tagName === 'HR' || node.classList.contains('aa-bullet-dot')) continue;
+    node.hidden = true;
+  }
+  const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.parentElement?.classList?.contains('aa-bullet-dot')) continue;
+    if (node.nodeValue) textNodes.push(node);
+  }
+  const tokens = [];
+  for (const node of textNodes) {
+    const chunks = node.nodeValue.match(/\S{1,4}\s*|\s+/g) || [node.nodeValue];
+    const box = document.createDocumentFragment();
+    for (const chunk of chunks) {
+      const span = make('span', 'aa-stream-tok', chunk);
+      span.hidden = true;
+      box.append(span);
+      tokens.push(span);
+    }
+    node.replaceWith(box);
+  }
+  return { fragment, tokens };
+}
+
+function revealAssistTokensUntil(stateObj, targetCount) {
+  const { tokens, bodyEl } = stateObj;
+  while (stateObj.shown < targetCount && stateObj.shown < tokens.length) {
+    const tok = tokens[stateObj.shown++];
+    for (let p = tok.parentElement; p && p !== bodyEl && p.hidden; p = p.parentElement) {
+      p.hidden = false;
+    }
+    tok.hidden = false;
+  }
+}
+
+function updateAssistScrollButton() {
+  if (!el.assistMessages || !el.assistScrollBottom) return;
+  const distance = el.assistMessages.scrollHeight - el.assistMessages.scrollTop - el.assistMessages.clientHeight;
+  el.assistScrollBottom.hidden = distance < 90;
+}
+
+function cancelAssistReveal({ rerender = false } = {}) {
+  if (!assistReveal) return;
+  if (assistReveal.raf) cancelAnimationFrame(assistReveal.raf);
+  clearTimeout(assistReveal.timer);
+  const prevTop = el.assistMessages.scrollTop;
+  const nearBottom = el.assistMessages.scrollHeight - prevTop - el.assistMessages.clientHeight < 96;
+  assistReveal = null;
+  el.assistMessages.style.scrollBehavior = '';
+  if (rerender) {
+    renderAssistMessages();
+    if (!nearBottom) {
+      requestAnimationFrame(() => {
+        el.assistMessages.scrollTop = prevTop;
+        updateAssistScrollButton();
+      });
+    }
+  }
+}
+
+function startAssistReveal(entry) {
+  cancelAssistReveal();
+  const text = entry?.content || '';
+  if (!assistOpenState || assistReducedMotion() || text.length < 24) {
+    renderAssistMessages();
+    return;
+  }
+  const { fragment, tokens } = buildAssistRevealTokens(text);
+  if (tokens.length === 0) {
+    renderAssistMessages();
+    return;
+  }
+  const durationMs = Math.min(2800, Math.max(450, text.length * 7));
+  const stateObj = { entry, fragment, tokens, shown: 0, bodyEl: null, raf: 0, timer: null };
+  assistReveal = stateObj;
+  renderAssistMessages();
+  if (!stateObj.bodyEl) {
+    cancelAssistReveal();
+    return;
+  }
+  revealAssistTokensUntil(stateObj, 1);
+  el.assistMessages.style.scrollBehavior = 'auto';
+  const startedAt = performance.now();
+
+  const frame = (now) => {
+    if (assistReveal !== stateObj) return;
+    const elapsed = now - startedAt;
+    const target = Math.min(tokens.length, Math.max(1, Math.floor((elapsed / durationMs) * tokens.length) + 1));
+    const nearBottom = el.assistMessages.scrollHeight - el.assistMessages.scrollTop - el.assistMessages.clientHeight < 96;
+    revealAssistTokensUntil(stateObj, target);
+    if (nearBottom) {
+      el.assistMessages.scrollTop = el.assistMessages.scrollHeight;
+      updateAssistScrollButton();
+    }
+    if (stateObj.shown >= tokens.length) {
+      stateObj.timer = setTimeout(() => cancelAssistReveal({ rerender: true }), 160);
+      return;
+    }
+    stateObj.raf = requestAnimationFrame(frame);
+  };
+  stateObj.raf = requestAnimationFrame(frame);
+}
+
+function setQuickTrayOpen(open) {
+  if (!el.assistQuickTray || !el.assistToggleQuickTray) return;
+  el.assistQuickTray.hidden = !open;
+  el.assistToggleQuickTray.setAttribute('aria-expanded', String(open));
+}
+
+function getActiveAssistMeta() {
+  const meta = ASSIST_VIEW_META[current.view] || ASSIST_VIEW_META.info;
+  let activeLabel = meta.label;
+  if (current.view === 'halaman' && current.id) {
+    const activePage = (school?.pages || []).find((p) => p.id === current.id);
+    if (activePage) activeLabel = `Menyunting: ${activePage.title.trim() || 'Tanpa judul'}`;
+  }
+  return { meta, activeLabel };
+}
+
+function renderAssistPrompts() {
+  if (!el.assistPrompts) return;
+  const { meta, activeLabel } = getActiveAssistMeta();
+  el.assistContext.textContent = `Sedang di ${activeLabel}`;
+  if (el.assistTrayLabel) el.assistTrayLabel.textContent = `Saran cepat · ${activeLabel}`;
+
+  const chips = meta.prompts.map((promptText) => {
+    const chip = make('button', 'aa-prompt-btn');
+    chip.type = 'button';
+    chip.disabled = assistSending;
+    chip.append(make('span', '', promptText), makeStaticIcon(AA_ICONS.chevronRight));
+    chip.addEventListener('click', () => {
+      setQuickTrayOpen(false);
+      sendAdminAssistMessage(promptText);
+    });
+    return chip;
+  });
+  el.assistPrompts.replaceChildren(...chips);
+}
+
+function buildCopyActionButton(plainText) {
+  const btn = make('button', 'aa-copy-btn');
+  btn.type = 'button';
+  const setState = (copied) => {
+    btn.dataset.copied = copied ? 'true' : 'false';
+    btn.replaceChildren(makeStaticIcon(copied ? AA_ICONS.check : AA_ICONS.copy), make('span', '', copied ? 'Tersalin' : 'Salin'));
+  };
+  setState(false);
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(plainText);
+      setState(true);
+      setTimeout(() => setState(false), 1600);
+    } catch {
+      btn.textContent = 'Gagal salin';
+      setTimeout(() => setState(false), 1600);
+    }
+  });
+  return btn;
+}
+
+function buildAssistBubbleRow({ role, content, time, isFirst = true, isLast = true, animate = false, isWelcome = false, revealObj = null, showCopy = false, note = '' }) {
+  const isBot = role === 'assistant';
+  const classes = ['aa-row', isBot ? 'bot' : 'user'];
+  if (!isFirst) classes.push('grouped');
+  if (isFirst) classes.push('group-first');
+  if (isLast) classes.push('group-last');
+  if (!isFirst && !isLast) classes.push('group-mid');
+  if (animate) classes.push('aa-row-enter');
+  if (isWelcome) classes.push('aa-welcome-row');
+
+  const row = make('div', classes.join(' '));
+  if (isBot) {
+    if (isLast) {
+      const av = make('span', 'aa-mini-avatar');
+      av.setAttribute('aria-hidden', 'true');
+      av.append(makeStaticIcon(AA_ICONS.kijang));
+      row.append(av);
+    } else {
+      row.append(make('span', 'aa-avatar-spacer'));
+    }
+  }
+
+  const col = make('div', 'aa-msg-col');
+  if (isBot && isFirst) {
+    col.append(make('span', 'aa-sender-label', 'Asisten Admin'));
+  }
+
+  const bubble = make('div', 'aa-bubble');
+  const bodyEl = make('div', 'aa-bubble-body');
+  if (revealObj) {
+    bodyEl.append(revealObj.fragment);
+    revealObj.bodyEl = bodyEl;
+  } else if (isBot) {
+    bodyEl.append(renderAdminMarkdown(content));
+  } else {
+    bodyEl.textContent = content;
+  }
+  if (note) {
+    const noteEl = make('p', 'mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs leading-relaxed text-amber-900', note);
+    bodyEl.append(noteEl);
+  }
+  bubble.append(bodyEl);
+
+  if (time) {
+    bubble.append(make('span', 'aa-bubble-meta', time));
+  }
+  if (isLast) {
+    bubble.append(makeStaticIcon(AA_ICONS.bubbleTail));
+  }
+  col.append(bubble);
+
+  if (isBot && showCopy && !revealObj) {
+    const actions = make('div', 'aa-msg-actions');
+    actions.append(buildCopyActionButton(content));
+    col.append(actions);
+  }
+
+  row.append(col);
+  return row;
+}
+
+function renderAssistMessages({ animateLast = false } = {}) {
+  if (!el.assistMessages) return;
+  if (!assistGreetingTime) assistGreetingTime = assistFormatTime();
+  const nodes = [];
+
+  nodes.push(make('span', 'aa-day-pill', 'Hari ini · Asisten Admin'));
+
+  const welcomeNote = demoReadOnly
+    ? 'Anda sedang memakai akun demo (hanya-lihat). Anda tetap bisa bertanya dan membuat draf, tetapi menyimpan perubahan memerlukan akun sekolah sendiri.'
+    : (!serverMode && !isBootLoading
+      ? 'Dashboard berjalan dalam mode statis tanpa server. Checklist kesiapan tetap aktif; jalankan server Sigi & login untuk tanya jawab AI penuh.'
+      : '');
+
+  const welcomeText = `Halo Admin **${school?.schoolName || 'Sekolah'}**! Saya siap memandu semua menu Dashboard Sigi, mengecek kelengkapan data sekolah, atau merapikan catatan mentah Anda menjadi draf **Info sekolah** siap salin.`;
+  nodes.push(buildAssistBubbleRow({
+    role: 'assistant',
+    content: welcomeText,
+    time: assistGreetingTime,
+    isFirst: true,
+    isLast: true,
+    isWelcome: assistMessages.length === 0,
+    note: welcomeNote,
+  }));
+
+  const visibleMessages = assistMessages;
+  visibleMessages.forEach((msg, index) => {
+    if (msg.isError) {
+      const errCard = make('div', 'aa-error aa-row-enter');
+      errCard.append(makeStaticIcon(AA_ICONS.alert));
+      const errBody = make('div', 'min-w-0 flex-1');
+      errBody.append(
+        make('p', 'font-bold', 'Asisten Admin belum bisa merespons'),
+        make('p', 'mt-0.5 break-words', msg.content),
+      );
+      if (msg.retryText) {
+        const retry = button('Coba lagi', 'mt-2 inline-flex min-h-8 items-center rounded-lg border border-red-300 bg-white px-2.5 text-xs font-semibold text-red-800 hover:bg-red-100', () => {
+          assistMessages = assistMessages.filter((m) => m !== msg);
+          sendAdminAssistMessage(msg.retryText, { reuseLastUser: true });
+        });
+        errBody.append(retry);
+      }
+      errCard.append(errBody);
+      nodes.push(errCard);
+      return;
+    }
+
+    const prev = index > 0 && !visibleMessages[index - 1].isError ? visibleMessages[index - 1] : null;
+    const next = index + 1 < visibleMessages.length && !visibleMessages[index + 1].isError ? visibleMessages[index + 1] : null;
+    const isFirst = !prev || prev.role !== msg.role;
+    const isLast = !next || next.role !== msg.role;
+    const isRevealing = Boolean(assistReveal && assistReveal.entry === msg);
+
+    nodes.push(buildAssistBubbleRow({
+      role: msg.role,
+      content: msg.content,
+      time: msg.time || '',
+      isFirst,
+      isLast,
+      animate: animateLast && index === visibleMessages.length - 1,
+      revealObj: isRevealing ? assistReveal : null,
+      showCopy: msg.role === 'assistant',
+    }));
+  });
+
+  if (assistSending) {
+    const typingRow = make('div', 'aa-row bot group-first group-last aa-row-enter');
+    const av = make('span', 'aa-mini-avatar');
+    av.setAttribute('aria-hidden', 'true');
+    av.append(makeStaticIcon(AA_ICONS.kijang));
+    const col = make('div', 'aa-msg-col');
+    col.append(make('span', 'aa-sender-label', 'Asisten Admin'));
+    const bubble = make('div', 'aa-bubble is-typing');
+    bubble.setAttribute('aria-label', 'Asisten Admin sedang menyusun jawaban');
+    bubble.append(
+      makeStaticIcon(assistReducedMotion() ? AA_ICONS.messageLoadingStatic : AA_ICONS.messageLoading),
+      makeStaticIcon(AA_ICONS.bubbleTail),
+    );
+    col.append(bubble);
+    typingRow.append(av, col);
+    nodes.push(typingRow);
+  }
+
+  el.assistMessages.replaceChildren(...nodes);
+  el.assistMessages.scrollTop = el.assistMessages.scrollHeight;
+  updateAssistScrollButton();
+  el.assistReset.disabled = assistMessages.length === 0 && !assistSending;
+  el.assistSend.disabled = assistSending;
+}
+
+function buildOfflineAdminFallback() {
+  const r = computeClientReadiness();
+  const pending = r.items.filter((i) => !i.done);
+  const lines = [
+    'Saat ini dashboard berjalan dalam **mode statis tanpa server**, jadi balasan AI langsung belum aktif.',
+    '',
+    `Ringkasan kesiapan **${school?.schoolName || 'Sekolah'}** (${r.doneCount}/${r.total} siap):`,
+  ];
+  if (pending.length === 0) {
+    lines.push('- Semua item dasar di checklist sudah terisi. Kamu bisa lanjut menguji chatbot di [Uji chatbot](#/uji).');
+  } else {
+    for (const item of pending) {
+      lines.push(`- **${item.label}** (${item.detail}) → buka [${item.label}](${item.route})`);
+    }
+  }
+  lines.push('', 'Untuk mengaktifkan tanya jawab AI & penyusun draf otomatis, jalankan server Sigi (`node server.mjs` atau Vercel) lalu masuk dengan akun sekolah.');
+  return lines.join('\n');
+}
+
+async function sendAdminAssistMessage(rawText, { reuseLastUser = false } = {}) {
+  const text = String(rawText || '').trim();
+  if (!text || assistSending) return;
+  cancelAssistReveal({ rerender: true });
+  loadAssistHistory();
+
+  if (!reuseLastUser) {
+    assistMessages.push({ role: 'user', content: text, time: assistFormatTime() });
+    saveAssistHistory();
+  }
+
+  if (!serverMode) {
+    const offlineEntry = { role: 'assistant', content: buildOfflineAdminFallback(), time: assistFormatTime() };
+    assistMessages.push(offlineEntry);
+    saveAssistHistory();
+    startAssistReveal(offlineEntry);
+    return;
+  }
+
+  assistSending = true;
+  renderAssistPrompts();
+  renderAssistMessages({ animateLast: true });
+
+  const historyPayload = assistMessages
+    .filter((m) => !m.isError && (m.role === 'user' || m.role === 'assistant'))
+    .slice(-16)
+    .map((m) => ({ role: m.role, content: m.content }));
+
+  let activePageDraft = null;
+  if (current.view === 'halaman' && current.id) {
+    const activePage = (school?.pages || []).find((p) => p.id === current.id);
+    if (activePage) {
+      activePageDraft = {
+        title: activePage.title || '',
+        body: activePage.body || '',
+      };
+    }
+  }
+
+  assistAbort?.abort();
+  assistAbort = new AbortController();
+
+  let revealedEntry = null;
+  try {
+    const response = await fetch('/api/dashboard/assistant', {
+      method: 'POST',
+      signal: assistAbort.signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        schoolId: school?.id || undefined,
+        activeView: current.view,
+        activePageId: current.view === 'halaman' ? current.id : undefined,
+        activePageDraft,
+        messages: historyPayload,
+      }),
+    });
+    const data = await response.json().catch(() => null);
+    if (response.status === 401 && data?.error?.code === 'SIGI_AUTH_REQUIRED') {
+      location.replace(`login.html?next=${encodeURIComponent(`dashboard.html${location.hash || ''}`)}`);
+      return;
+    }
+    if (!response.ok || !data?.reply) {
+      throw new Error(data?.error?.message || `Server mengembalikan status ${response.status}.`);
+    }
+    revealedEntry = { role: 'assistant', content: data.reply, time: assistFormatTime() };
+    assistMessages.push(revealedEntry);
+    saveAssistHistory();
+  } catch (error) {
+    if (error?.name === 'AbortError') return;
+    assistMessages.push({
+      role: 'assistant',
+      isError: true,
+      content: error?.message || 'Gagal menghubungi Asisten Admin. Periksa koneksi lalu coba lagi.',
+      retryText: text,
+    });
+  } finally {
+    assistSending = false;
+    assistAbort = null;
+    renderAssistPrompts();
+    if (revealedEntry) startAssistReveal(revealedEntry);
+    else renderAssistMessages({ animateLast: true });
+  }
+}
+
+let assistWidth = 400;
+
+function syncWidgetOffsetForAssist({ instant = false } = {}) {
+  const shadow = document.getElementById('sigi-widget')?.shadowRoot;
+  if (!shadow) return;
+  const targets = [shadow.querySelector('.launcher'), shadow.querySelector('.panel')].filter(Boolean);
+  const shift = assistOpenState && desktop.matches ? assistWidth : 0;
+  const transition = instant || assistReducedMotion() ? 'none' : 'right 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+  for (const node of targets) {
+    node.style.transition = transition;
+    node.style.right = shift > 0 ? `${20 + shift}px` : '';
+  }
+}
+
+function openAdminAssist() {
+  clearTimeout(assistCloseTimer);
+  loadAssistHistory();
+  assistOpenState = true;
+  el.assistDrawer.style.setProperty('--aa-width', `${assistWidth}px`);
+  el.assistDrawer.dataset.open = 'true';
+  el.assistDrawer.setAttribute('aria-hidden', 'false');
+  el.assistBackdrop.hidden = desktop.matches;
+  el.assistOpen.setAttribute('aria-expanded', 'true');
+  refreshAdminAssistState();
+  renderAssistMessages();
+  syncWidgetOffsetForAssist();
+  requestAnimationFrame(() => {
+    el.assistMessages.style.scrollBehavior = 'auto';
+    el.assistMessages.scrollTop = el.assistMessages.scrollHeight;
+    el.assistMessages.style.scrollBehavior = '';
+    updateAssistScrollButton();
+  });
+  setTimeout(() => el.assistInput?.focus(), 80);
+}
+
+function closeAdminAssist({ restoreFocus = false } = {}) {
+  if (!assistOpenState) return;
+  assistOpenState = false;
+  cancelAssistReveal();
+  setQuickTrayOpen(false);
+  el.assistBackdrop.hidden = true;
+  el.assistDrawer.dataset.open = 'false';
+  el.assistDrawer.setAttribute('aria-hidden', 'true');
+  el.assistOpen.setAttribute('aria-expanded', 'false');
+  syncWidgetOffsetForAssist();
+  if (restoreFocus) el.assistOpen?.focus();
+}
+
+function refreshAdminAssistState() {
+  if (!el.assistDrawer) return;
+  renderAssistPrompts();
+  if (assistOpenState && assistMessages.length === 0 && !assistSending) {
+    renderAssistMessages();
+  }
+}
+
+// Pembatas tarik vertikal di sisi kiri sidebar (seperti Chrome Side Panel) untuk mengatur lebar di desktop.
+if (el.assistResize) {
+  el.assistResize.addEventListener('pointerdown', (event) => {
+    if (!desktop.matches || !assistOpenState) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    const startW = assistWidth;
+    el.assistDrawer.dataset.resizing = 'true';
+    el.assistResize.setPointerCapture?.(event.pointerId);
+
+    const onMove = (moveEvent) => {
+      const maxW = Math.min(560, Math.max(360, window.innerWidth - 520));
+      assistWidth = Math.round(Math.max(340, Math.min(maxW, startW + (startX - moveEvent.clientX))));
+      el.assistDrawer.style.setProperty('--aa-width', `${assistWidth}px`);
+      syncWidgetOffsetForAssist({ instant: true });
+    };
+    const onUp = () => {
+      el.assistDrawer.dataset.resizing = 'false';
+      syncWidgetOffsetForAssist();
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  });
+}
+
+desktop.addEventListener('change', () => {
+  if (assistOpenState) el.assistBackdrop.hidden = desktop.matches;
+  syncWidgetOffsetForAssist({ instant: true });
+});
+
+el.assistOpen.addEventListener('click', () => {
+  if (assistOpenState) closeAdminAssist({ restoreFocus: true });
+  else openAdminAssist();
+});
+el.assistClose.addEventListener('click', () => closeAdminAssist({ restoreFocus: true }));
+el.assistBackdrop.addEventListener('click', () => closeAdminAssist({ restoreFocus: true }));
+el.assistToggleQuickTray.addEventListener('click', () => {
+  setQuickTrayOpen(el.assistQuickTray.hidden);
+});
+el.assistCloseQuickTray.addEventListener('click', () => setQuickTrayOpen(false));
+el.assistMessages.addEventListener('scroll', updateAssistScrollButton, { passive: true });
+el.assistScrollBottom.addEventListener('click', () => {
+  el.assistMessages.scrollTo({ top: el.assistMessages.scrollHeight, behavior: assistReducedMotion() ? 'auto' : 'smooth' });
+});
+el.assistReset.addEventListener('click', () => {
+  cancelAssistReveal();
+  assistAbort?.abort();
+  assistSending = false;
+  assistMessages = [];
+  assistGreetingTime = assistFormatTime();
+  saveAssistHistory();
+  setQuickTrayOpen(false);
+  renderAssistPrompts();
+  renderAssistMessages();
+  el.assistInput?.focus();
+});
+el.assistForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const value = el.assistInput.value.trim();
+  if (!value || assistSending) return;
+  el.assistInput.value = '';
+  el.assistInput.style.height = '40px';
+  el.assistInput.style.overflowY = 'hidden';
+  setQuickTrayOpen(false);
+  sendAdminAssistMessage(value);
+});
+el.assistInput.addEventListener('input', () => {
+  el.assistInput.style.height = '40px';
+  const nextHeight = Math.min(el.assistInput.scrollHeight, 120);
+  el.assistInput.style.height = `${Math.max(40, nextHeight)}px`;
+  el.assistInput.style.overflowY = el.assistInput.scrollHeight > 120 ? 'auto' : 'hidden';
+});
+el.assistInput.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    el.assistForm.requestSubmit();
+  }
+});
+
 function route() {
   const [viewName, id] = location.hash.replace(/^#\/?/, '').split('/');
   current = { view: VIEWS[viewName] ? viewName : 'info', id: id || null };
@@ -2398,6 +3967,7 @@ function route() {
     VIEWS[current.view]();
     renderSidebar();
   }
+  refreshAdminAssistState();
   el.view.scrollTop = 0;
   window.scrollTo(0, 0);
 }
@@ -2407,7 +3977,10 @@ el.openSidebar.addEventListener('click', openSidebar);
 el.closeSidebar.addEventListener('click', () => closeSidebar({ restoreFocus: true }));
 el.backdrop.addEventListener('click', () => closeSidebar({ restoreFocus: true }));
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !el.backdrop.hidden) closeSidebar({ restoreFocus: true });
+  if (event.key === 'Escape') {
+    if (assistOpenState) closeAdminAssist({ restoreFocus: true });
+    else if (!el.backdrop.hidden) closeSidebar({ restoreFocus: true });
+  }
 });
 desktop.addEventListener('change', syncSidebarMode);
 el.addPage.addEventListener('click', addPage);
@@ -2420,6 +3993,7 @@ el.reset.addEventListener('click', () => {
 });
 
 el.logoutBtn.addEventListener('click', async () => {
+  try { sessionStorage.removeItem(assistStorageKey()); } catch {}
   await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
   location.href = 'login.html';
 });
@@ -2438,11 +4012,13 @@ if (HAS_SERVER_HOST) {
       isBootLoading = false;
       setStatus(ok ? 'Semua perubahan tersimpan otomatis' : (school.updatedAt ? `Tersimpan ${formatUpdated(school.updatedAt).toLowerCase()}` : 'Data bawaan'));
       route();
+      if (assistOpenState) renderAssistMessages();
     })
     .catch(() => {
       isBootLoading = false;
       setStatus('Mode lokal (server tidak terjangkau)');
       route();
+      if (assistOpenState) renderAssistMessages();
     });
 }
   </script>
