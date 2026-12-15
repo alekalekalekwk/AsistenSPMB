@@ -95,12 +95,15 @@
   // atau bicara), tidak ada audio yang terkirim, jadi kita kirim KeepAlive lebih sering dari itu.
   const KEEP_ALIVE_MS = 5000;
 
-  // Ditambahkan di akhir system prompt hanya untuk telepon. Aturan terakhir sengaja mengalahkan
-  // aturan Markdown di system prompt chat, karena tanda bintang dan tautan ikut dibacakan oleh suara.
+  // Aturan khusus telepon. Isinya harus sama dengan CALL_RULES di lib/sigi-v1.mjs (mode embed) dan playground.html.
+  // Dipasang sebelum KONTEKS, menggantikan aturan Markdown chat, lalu diingatkan lagi lewat CALL_REMINDER di akhir:
+  // kalau hanya ditempel di ujung sesudah dokumen sekolah yang panjang, model ikut gaya bahasa dokumen yang baku.
   const CALL_RULES = [
     `Namamu ${AGENT_NAME}.`,
     'Calon murid atau orang tua sedang menelepon, jadi jawabanmu akan dibacakan dengan suara.',
-    'Bicaralah seperti CS sekolah yang ramah sedang ngobrol di telepon, bukan seperti membaca pengumuman.',
+    'Bicaralah seperti kakak CS sekolah yang ramah dan santai sedang ngobrol di telepon, bukan seperti membaca pengumuman atau surat resmi.',
+    'Pakai bahasa sehari-hari yang tetap sopan. Hindari kata baku yang kaku seperti "terlebih dahulu", "adapun", "tersebut", "dapat", dan "mohon"; pakai "dulu", "itu", dan "bisa".',
+    'Jangan menyalin kalimat dari KONTEKS apa adanya. Ceritakan ulang dengan kata-katamu sendiri, seperti menjelaskan ke orang yang sedang bertanya langsung.',
     'Pakai kalimat pendek, kira-kira paling banyak lima belas kata per kalimat, dan beri koma di tempat orang biasanya mengambil napas.',
     'Boleh memakai kata lisan secukupnya seperti "jadi", "nah", "oke", atau "gitu ya", tapi jangan di setiap kalimat.',
     'Sebut "Kak" paling banyak sekali dalam satu jawaban.',
@@ -110,11 +113,12 @@
     'Jangan membacakan alamat website atau email huruf demi huruf. Cukup sebut, misalnya, "lewat website SPMB sekolah".',
     'Jangan memakai Markdown, daftar, tanda bintang, tautan, atau simbol lain.',
   ].join('\n');
+  const CALL_REMINDER = 'PENGINGAT: ini telepon. Jawab santai seperti ngobrol, paling banyak tiga kalimat pendek, angka ditulis dengan huruf, tanpa Markdown.';
 
   // Kalimat jeda seperti CS sungguhan, supaya penelepon tidak mengira sambungannya putus saat jawaban lama.
-  const CHECKING_LINES = ['Oke Kak, sebentar ya, saya cek dulu.', 'Baik Kak, saya cek terlebih dahulu ya.', 'Hmm, sebentar ya Kak, saya lihat datanya dulu.'];
-  const STILL_CHECKING_LINE = 'Masih saya cek ya Kak, mohon ditunggu sebentar.';
-  const THANKS_FOR_WAITING_LINES = ['Makasih sudah menunggu ya Kak.', 'Oke Kak, sudah saya cek ya.'];
+  const CHECKING_LINES = ['Oke Kak, bentar ya, saya cek dulu.', 'Sip, saya cekin dulu ya.', 'Hmm, sebentar ya Kak, saya lihat datanya dulu.'];
+  const STILL_CHECKING_LINE = 'Masih saya cek nih Kak, tunggu sebentar ya.';
+  const THANKS_FOR_WAITING_LINES = ['Makasih udah nunggu ya Kak.', 'Oke, udah ketemu nih.'];
   const CHECKING_DELAY_MS = 1000; // jawaban yang datang dalam 1 detik tidak perlu kalimat jeda
   const STILL_CHECKING_DELAY_MS = 6000;
   // Basa-basi dijawab cepat, jadi tidak perlu "sebentar saya cek dulu".
@@ -259,7 +263,8 @@
 
   /* System prompt: aturan yang sama dengan playground, ditambah nama sekolah */
 
-  function buildSystemPrompt(data = school) {
+  // forCall: aturan telepon menggantikan aturan Markdown dan dipasang sebelum KONTEKS (lihat CALL_RULES).
+  function buildSystemPrompt(data = school, { forCall = false } = {}) {
     const context = compileContext(data).slice(0, MAX_CONTEXT_CHARS);
     const rules = [
       `Kamu adalah customer service ${data.schoolName}.`,
@@ -268,9 +273,12 @@
       'Jika informasinya tidak ada di KONTEKS, katakan terus terang bahwa kamu belum punya informasi itu, lalu sarankan calon murid/orang tua menghubungi CS SPMB dan sebutkan nomor kontaknya dari KONTEKS.',
       'Jangan mengarang biaya, kuota, jadwal, beasiswa, atau kebijakan sekolah.',
       'Jawab singkat dan jelas, dengan bahasa yang dipakai calon murid/orang tua.',
-      'Boleh memakai Markdown sederhana: **tebal** untuk info penting, daftar poin atau daftar bernomor untuk langkah dan pilihan, dan tautan [teks](https://...) hanya untuk alamat yang ada di KONTEKS. Jangan memakai tabel, judul (#), atau blok kode.',
+      forCall
+        ? CALL_RULES
+        : 'Boleh memakai Markdown sederhana: **tebal** untuk info penting, daftar poin atau daftar bernomor untuk langkah dan pilihan, dan tautan [teks](https://...) hanya untuk alamat yang ada di KONTEKS. Jangan memakai tabel, judul (#), atau blok kode.',
     ];
-    return `${rules.join('\n')}\n\nKONTEKS:\n${context}`;
+    const prompt = `${rules.join('\n')}\n\nKONTEKS:\n${context}`;
+    return forCall ? `${prompt}\n\n${CALL_REMINDER}` : prompt;
   }
 
   /* Memanggil API Netra */
@@ -1323,6 +1331,97 @@
       .replace(/^\s*#{1,6}\s+/gm, '')
       .replace(/^\s*[-*•]\s+/gm, '');
   }
+
+  /* SPEECH_TEXT_START: salinan yang sama persis ada di playground.html, dicek oleh scripts/tes-suara.mjs. */
+  // Teks yang dibacakan suara telepon. Model kadang tetap menulis "Rp9.500.000" atau "0819-..." walau
+  // sudah diminta memakai huruf, dan Deepgram membacanya terpatah-patah. Jadi tanda Markdown dibuang,
+  // lalu uang, tanggal, jam, persen, nomor telepon, dan angka lain diubah jadi kata.
+  function speechText(text) {
+    const DIGITS = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan'];
+    const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const SCALES = [[1e12, 'triliun'], [1e9, 'miliar'], [1e6, 'juta'], [1e3, 'ribu']];
+    const UNITS = { rb: 'ribu', ribu: 'ribu', jt: 'juta', juta: 'juta', m: 'miliar', miliar: 'miliar' };
+    const NUM = '\\d+(?:[.,]\\d+)*';
+
+    const words = (n) => {
+      for (const [size, name] of SCALES) {
+        if (n >= size) {
+          const head = Math.floor(n / size);
+          const rest = n % size;
+          const lead = size === 1e3 && head === 1 ? 'seribu' : `${words(head)} ${name}`;
+          return rest ? `${lead} ${words(rest)}` : lead;
+        }
+      }
+      if (n >= 100) {
+        const head = Math.floor(n / 100);
+        const lead = head === 1 ? 'seratus' : `${DIGITS[head]} ratus`;
+        return n % 100 ? `${lead} ${words(n % 100)}` : lead;
+      }
+      if (n >= 20) return `${DIGITS[Math.floor(n / 10)]} puluh${n % 10 ? ` ${DIGITS[n % 10]}` : ''}`;
+      if (n >= 12) return `${DIGITS[n - 10]} belas`;
+      if (n === 11) return 'sebelas';
+      if (n === 10) return 'sepuluh';
+      return DIGITS[n];
+    };
+    const digitByDigit = (digits) => [...digits].map((d) => DIGITS[d]).join(' ');
+    // Nomor telepon dibaca per digit, per kelompok empat, dengan koma sebagai jeda napas.
+    const phone = (raw) => {
+      let digits = raw.replace(/\D/g, '');
+      let lead = '';
+      if (raw.trim().startsWith('+')) {
+        lead = `plus ${digitByDigit(digits.slice(0, 2))}, `;
+        digits = digits.slice(2);
+      }
+      return lead + (digits.match(/\d{1,4}/g) || []).map(digitByDigit).join(', ');
+    };
+    // Format Indonesia: titik pemisah ribuan, koma desimal. "9,500,000" (gaya Inggris) juga dikenali.
+    const number = (raw) => {
+      if (/^\d{1,3}(\.\d{3})+$/.test(raw) || /^\d{1,3}(,\d{3}){2,}$/.test(raw)) return words(Number(raw.replace(/[.,]/g, '')));
+      const decimal = raw.match(/^(\d+)[.,](\d+)$/);
+      if (decimal) return `${number(decimal[1])} koma ${digitByDigit(decimal[2])}`;
+      if (!/^\d+$/.test(raw)) return raw.split(/[.,]/).map(number).join(' ');
+      if (raw.length > 15 || (raw.length >= 5 && raw.startsWith('0'))) return phone(raw);
+      return words(Number(raw));
+    };
+    const time = (hour, minute) => `${words(Number(hour))}${minute === '00' ? '' : ` ${words(Number(minute))}`}`;
+
+    const lines = stripMarkdown(text)
+      .replace(/https?:\/\/\S+|\bwww\.\S+/gi, 'website sekolah')
+      .replace(/\b[\w.+-]+@[\w-]+(\.[\w-]+)+\b/g, 'email sekolah')
+      .replace(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/g, (all, d, m, y) => (
+        Number(m) >= 1 && Number(m) <= 12 ? `${words(Number(d))} ${MONTHS[Number(m) - 1]} ${words(Number(y))}` : all
+      ))
+      .replace(/\(0\d{2,3}\)\s?\d{3,4}[\s.-]?\d{3,4}\b/g, phone)
+      .replace(/(\+62|\b0)[\s.-]?\(?\d{2,4}\)?(?:[\s.-]?\d{2,4}){2,3}\b/g, (raw) => (raw.replace(/\D/g, '').length >= 9 ? phone(raw) : raw))
+      // Rentang seperti 08.00-15.00 atau 1-3 dibaca "sampai". Sesudah nomor telepon, yang juga memakai tanda hubung.
+      .replace(/(\d)\s?[–—-]\s?(?=\d)/g, '$1 sampai ')
+      .replace(/(\d)\s?[x×]\s?(?=\d)/g, '$1 kali ')
+      .replace(new RegExp(`\\bRp\\.?\\s?(${NUM})(?:,-)?(?:\\s?(rb|ribu|jt|juta|m|miliar)\\b)?`, 'gi'), (all, amount, unit) => (
+        `${number(amount.replace(/,00$/, ''))}${unit ? ` ${UNITS[unit.toLowerCase()]}` : ''} rupiah`
+      ))
+      .replace(new RegExp(`(${NUM})\\s?%`, 'g'), (all, amount) => `${number(amount)} persen`)
+      .replace(/\b([01]?\d|2[0-3])[.:]([0-5]\d)\b(?![.,]?\d)/g, (all, hour, minute) => time(hour, minute))
+      .replace(/\b(\d{4})\/(\d{4})\b/g, '$1 $2')
+      .replace(/\bke-?(\d+)\b/gi, (all, n) => (n === '1' ? 'pertama' : `ke${words(Number(n))}`))
+      .replace(/\bs\/d\b/gi, 'sampai')
+      .replace(/\bdll\b\.?/gi, 'dan lain-lain')
+      .replace(/\bdsb\b\.?/gi, 'dan sebagainya')
+      .replace(/\bJl\.\s?/g, 'Jalan ')
+      .replace(/\bNo\.\s?(?=\d)/g, 'nomor ')
+      .replace(/\s&\s/g, ' dan ')
+      // "WIB" sering terdengar seperti kata lain (sudah dicek dengan suara Deepgram asli), jadi disebut lengkap.
+      .replace(/\b(WIB|WITA|WIT)\b/g, (zone) => `waktu Indonesia ${{ WIB: 'barat', WITA: 'tengah', WIT: 'timur' }[zone]}`)
+      .replace(/\d+(?:[.,]\d+)*/g, (raw) => number(raw))
+      .split(/\n+/);
+    // Baris daftar tanpa titik dijadikan kalimat sendiri, supaya suaranya berhenti sejenak di antaranya.
+    return lines
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => (/[.!?,:;]$/.test(line) ? line : `${line}.`))
+      .join(' ')
+      .replace(/\s{2,}/g, ' ');
+  }
+  /* SPEECH_TEXT_END */
 
   // Teks rapi untuk disalin pengguna (tanpa simbol Markdown, tautan tetap disertakan).
   function copyableText(text) {
@@ -2854,8 +2953,8 @@
   async function agentSays(text) {
     const c = call;
     try {
-      // Tanda Markdown yang lolos dari aturan telepon dibuang dulu, supaya tidak ikut dibacakan.
-      await speak(stripMarkdown(text));
+      // Tanda Markdown dibuang dan angka diubah jadi kata dulu, supaya dibacakan wajar.
+      await speak(speechText(text));
       if (isLive(c)) resumeListening();
     } catch (error) {
       if (isLive(c)) endCall(error.message);
@@ -2920,8 +3019,8 @@
     setCallStatus('thinking');
     renderMessages();
 
-    // Riwayat chat ikut dikirim, ditambah aturan telepon di akhir system prompt (di mode embed, aturan telepon ditambahkan di server).
-    const messages = [{ role: 'system', content: `${buildSystemPrompt()}\n\n${CALL_RULES}` }, ...historyForAi()];
+    // Riwayat chat ikut dikirim dengan system prompt versi telepon (di mode embed, server menyusunnya sendiri dari mode: 'call').
+    const messages = [{ role: 'system', content: buildSystemPrompt(school, { forCall: true }) }, ...historyForAi()];
     const replyPromise = askAgent(c.netraKey, messages, buildMeta('call', 'call_voice'), { mode: 'call' });
 
     try {
